@@ -14,6 +14,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OpenTripController;
 use App\Http\Controllers\OpenTripSettingsController;
 use App\Http\Controllers\RoadTripController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TripCollaboratorController;
 use App\Http\Controllers\TripController;
 use App\Http\Controllers\TripExpenseController;
@@ -24,6 +25,10 @@ use App\Http\Controllers\TripReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+
+Route::get('sitemap.xml', SitemapController::class)
+    ->middleware('throttle:30,1')
+    ->name('sitemap');
 
 Route::get('contact', [ContactController::class, 'show'])->name('contact');
 
