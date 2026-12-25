@@ -52,7 +52,8 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.ts'])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            {{-- Escaped by App\Support\PageMeta. --}}
+            {!! implode("\n            ", $page['props']['head'] ?? []) !!}
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

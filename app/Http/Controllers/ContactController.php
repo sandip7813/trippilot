@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Enums\ContactMessageStatus;
 use App\Enums\ContactTopic;
+use App\Enums\SeoPage;
 use App\Enums\UserRole;
 use App\Http\Requests\StoreContactMessageRequest;
 use App\Models\ContactMessage;
 use App\Models\User;
 use App\Notifications\ContactMessageReceivedNotification;
 use App\Rules\Recaptcha;
+use App\Services\Admin\PageSeo;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
@@ -21,11 +23,12 @@ use Inertia\Response;
  */
 class ContactController extends Controller
 {
-    public function show(Request $request): Response
+    public function show(Request $request, PageSeo $pageSeo): Response
     {
         $user = $request->user();
 
         return Inertia::render('Contact', [
+            'head' => $pageSeo->meta(SeoPage::Contact)->toHead(),
             'topics' => ContactTopic::options(),
             'sender' => $user === null ? null : [
                 'name' => $user->name,

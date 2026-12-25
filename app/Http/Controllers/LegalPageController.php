@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CreditService;
+use App\Enums\SeoPage;
 use App\Models\ContentPage;
 use App\Models\CreditPack;
+use App\Services\Admin\PageSeo;
 use App\Services\ContentPages\ContentPageRenderer;
 use App\Services\Credits\CreditCosts;
+use App\Support\PageMeta;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -19,7 +22,10 @@ use Inertia\Response;
  */
 class LegalPageController extends Controller
 {
-    public function __construct(private ContentPageRenderer $renderer) {}
+    public function __construct(
+        private ContentPageRenderer $renderer,
+        private PageSeo $pageSeo,
+    ) {}
 
     public function terms(Request $request): Response
     {
@@ -56,6 +62,7 @@ class LegalPageController extends Controller
         $costs = $creditCosts->all();
 
         return Inertia::render('legal/Pricing', [
+            'head' => $this->pageSeo->meta(SeoPage::Pricing)->toHead(),
             'legal' => $this->renderer->businessDetails(),
             'signup_bonus' => (int) config('trippilot.credits.signup_bonus', 0),
             'packs' => CreditPack::query()->active()->ordered()->get()->map(fn (CreditPack $pack): array => [
@@ -84,6 +91,12 @@ class LegalPageController extends Controller
     private function renderPage(Request $request, ContentPage $page): Response
     {
         return Inertia::render('legal/ContentPage', [
+            'head' => $this->pageSeo->apply(PageSeo::contentPageKey($page), new PageMeta(
+                title: $page->title,
+                description: $page->description,
+                path: $page->url(),
+                isIndexable: $page->is_published,
+            ))->toHead(),
             'legal' => $this->renderer->businessDetails(),
             'page' => [
                 'slug' => $page->slug,

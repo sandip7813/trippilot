@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
 import {
     ArrowRight,
     Bug,
@@ -165,13 +165,6 @@ const textareaClass =
 </script>
 
 <template>
-    <Head title="Contact us">
-        <meta
-            name="description"
-            content="Questions, ideas or trouble with a trip? Get in touch with the TripPilot team."
-        />
-    </Head>
-
     <div class="min-h-screen bg-background text-foreground">
         <!-- Hero -->
         <PublicHeader variant="overlay" />

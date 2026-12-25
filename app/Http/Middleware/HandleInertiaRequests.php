@@ -7,6 +7,7 @@ use App\Models\ContentPage;
 use App\Models\User;
 use App\Services\Credits\AiCreditCharger;
 use App\Services\Credits\CreditCosts;
+use App\Support\PageMeta;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Inertia\Middleware;
@@ -48,6 +49,8 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            // Public pages override this with their own PageMeta.
+            'head' => PageMeta::privateHead(),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),

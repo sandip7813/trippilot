@@ -11,7 +11,14 @@ import { initializeFlashToast } from '@/lib/flashToast';
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 createInertiaApp({
-    title: (title) => (title ? `${title} - ${appName}` : appName),
+    // Titles from the server's `head` prop already include the app name.
+    title: (title) =>
+        !title || title === appName
+            ? appName
+            : title.endsWith(` - ${appName}`)
+              ? title
+              : `${title} - ${appName}`,
+    serverHead: true,
     resolve: (name) => {
         const pages = import.meta.glob<{ default: DefineComponent }>(
             './pages/**/*.vue',

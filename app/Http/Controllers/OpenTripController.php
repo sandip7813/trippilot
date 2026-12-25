@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SeoPage;
 use App\Enums\TripJoinRequestStatus;
 use App\Models\Trip;
 use App\Models\TripJoinRequest;
+use App\Services\Admin\PageSeo;
+use App\Services\Trips\OpenTripPageMeta;
 use App\Services\Trips\OpenTripPresenter;
+use App\Support\PageMeta;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -19,7 +23,7 @@ use Inertia\Response;
  */
 class OpenTripController extends Controller
 {
-    public function index(Request $request, OpenTripPresenter $presenter): Response
+    public function index(Request $request, OpenTripPresenter $presenter, PageSeo $pageSeo): Response
     {
         $showPast = $request->boolean('past');
 
@@ -41,6 +45,7 @@ class OpenTripController extends Controller
             ->through(fn (Trip $trip): array => $presenter->overview($trip));
 
         return Inertia::render('OpenTrips/Index', [
+            'head' => $this->listingMeta($pageSeo, $showPast, $trips->currentPage(), filled($category) || filled($destination))->toHead(),
             'trips' => $trips,
             'showPast' => $showPast,
             'filters' => $request->only(['category', 'destination']),
@@ -100,7 +105,7 @@ class OpenTripController extends Controller
         ]);
     }
 
-    public function show(Request $request, Trip $trip, OpenTripPresenter $presenter): Response
+    public function show(Request $request, Trip $trip, OpenTripPresenter $presenter, OpenTripPageMeta $pageMeta, PageSeo $pageSeo): Response
     {
         $this->authorize('viewPublic', $trip);
 
@@ -115,8 +120,11 @@ class OpenTripController extends Controller
                 ->first();
         }
 
+        $overview = $presenter->overview($trip);
+
         return Inertia::render('OpenTrips/Show', [
-            'trip' => $presenter->overview($trip),
+            'head' => $pageSeo->apply(PageSeo::tripKey($trip), $pageMeta->build($trip, $overview))->toHead(),
+            'trip' => $overview,
             'isOwner' => $user?->id === $trip->user_id,
             'isMember' => $user !== null && $trip->isMember($user),
             'myJoinRequest' => $myJoinRequest === null ? null : [
@@ -125,5 +133,21 @@ class OpenTripController extends Controller
                 'is_pending' => $myJoinRequest->status === TripJoinRequestStatus::Pending,
             ],
         ]);
+    }
+
+    /**
+     * Filtered lists point search engines at the unfiltered list; the past
+     * list and later pages hold different trips, so they keep their own URL.
+     */
+    private function listingMeta(PageSeo $pageSeo, bool $showPast, int $page, bool $isFiltered): PageMeta
+    {
+        $query = $isFiltered ? [] : array_filter([
+            'past' => $showPast ? 1 : null,
+            'page' => $page > 1 ? $page : null,
+        ]);
+
+        $path = route('open-trips.index', $query, absolute: false);
+
+        return $pageSeo->meta($showPast ? SeoPage::PastOpenTrips : SeoPage::OpenTrips, $path);
     }
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import {
     CircleAlert,
     Compass,
@@ -52,8 +52,6 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Discover open trips" />
-
     <div class="flex min-h-screen flex-col bg-background">
         <PublicHeader container-class="max-w-6xl" />
 

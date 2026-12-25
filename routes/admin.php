@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\Super\CreditGrantController;
 use App\Http\Controllers\Admin\Super\CreditPackController;
 use App\Http\Controllers\Admin\Super\CreditPurchaseController;
 use App\Http\Controllers\Admin\Super\CreditSettingsController;
+use App\Http\Controllers\Admin\Super\SeoSettingsController;
 use App\Http\Controllers\Admin\Super\SettingsController;
 use App\Http\Controllers\Admin\Super\UserCreditController;
 use App\Http\Controllers\Admin\TripController as AdminTripController;
@@ -46,6 +47,9 @@ Route::middleware(['auth', 'verified', 'super_admin'])->prefix('admin/super')->n
     Route::get('settings', SettingsController::class)->name('settings');
     Route::patch('settings/integrations', [SettingsController::class, 'updateIntegrations'])
         ->name('settings.integrations');
+
+    Route::get('seo', [SeoSettingsController::class, 'show'])->name('seo.show');
+    Route::put('seo', [SeoSettingsController::class, 'update'])->name('seo.update');
 
     Route::get('credits', [CreditSettingsController::class, 'show'])->name('credits.show');
     Route::put('credits', [CreditSettingsController::class, 'update'])->name('credits.update');
