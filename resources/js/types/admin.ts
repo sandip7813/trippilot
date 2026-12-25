@@ -89,3 +89,13 @@ export type AdminContactMessage = AdminContactMessageSummary & {
     is_registered: boolean;
     replies: AdminContactMessageReply[];
 };
+
+export type SeoPageItem = {
+    key: string;
+    label: string;
+    path: string;
+    title: string | null;
+    description: string | null;
+    default_title: string;
+    default_description: string | null;
+};

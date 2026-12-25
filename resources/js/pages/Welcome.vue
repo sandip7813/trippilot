@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import {
     ArrowRight,
     ArrowUpRight,
@@ -264,13 +264,6 @@ const features = [
 </script>
 
 <template>
-    <Head title="Plan, join and share trips">
-        <meta
-            name="description"
-            content="TripPilot — AI-powered trip planning. Build itineraries, map road trips and join open group trips with fellow travelers."
-        />
-    </Head>
-
     <div class="min-h-screen bg-background text-foreground">
         <PublicHeader variant="overlay" />
 

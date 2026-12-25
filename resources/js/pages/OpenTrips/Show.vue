@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, Link, usePage } from '@inertiajs/vue3';
+import { Form, Link, usePage } from '@inertiajs/vue3';
 import {
     Backpack,
     Calendar,
@@ -211,8 +211,6 @@ const canShowRouteMap = computed(() => trip.route.map_points.length > 0);
 </script>
 
 <template>
-    <Head :title="trip.title" />
-
     <div class="flex min-h-screen flex-col bg-background">
         <PublicHeader container-class="max-w-5xl" />
 

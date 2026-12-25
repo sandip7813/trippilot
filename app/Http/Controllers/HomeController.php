@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SeoPage;
 use App\Enums\TripPhase;
 use App\Models\Trip;
 use App\Models\User;
+use App\Services\Admin\PageSeo;
 use App\Services\Trips\OpenTripPresenter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -25,7 +27,7 @@ class HomeController extends Controller
      */
     private const AGGREGATE_SAMPLE_SIZE = 300;
 
-    public function __invoke(Request $request, OpenTripPresenter $presenter): Response
+    public function __invoke(Request $request, OpenTripPresenter $presenter, PageSeo $pageSeo): Response
     {
         $user = $request->user();
 
@@ -59,6 +61,7 @@ class HomeController extends Controller
         $destinations = $this->popularDestinations($publishedSample);
 
         return Inertia::render('Welcome', [
+            'head' => $pageSeo->meta(SeoPage::Home)->toHead(),
             'stats' => [
                 'open_trips' => Trip::query()->published()->active()->upcomingOrOngoing()->count(),
                 'destinations' => $destinations['total'],

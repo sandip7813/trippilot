@@ -18,6 +18,7 @@ import {
     Megaphone,
     MessageCircle,
     Receipt,
+    Search,
     Shield,
     ShieldCheck,
     ShoppingCart,
@@ -45,6 +46,7 @@ import { index as contactMessagesIndex } from '@/routes/admin/super/contact-mess
 import { index as creditGrantsIndex } from '@/routes/admin/super/credit-grants';
 import { index as creditPurchasesIndex } from '@/routes/admin/super/credit-purchases';
 import { show as superCredits } from '@/routes/admin/super/credits';
+import { show as superSeo } from '@/routes/admin/super/seo';
 import { index as tripReportsIndex } from '@/routes/admin/trip-reports';
 import { index as adminTripsIndex } from '@/routes/admin/trips';
 import { index as usersIndex } from '@/routes/admin/users';
@@ -232,6 +234,11 @@ const adminNavSections = computed<NavSection[]>(() => {
                         title: 'Contact Messages',
                         href: contactMessagesIndex(),
                         icon: Inbox,
+                    },
+                    {
+                        title: 'SEO',
+                        href: superSeo(),
+                        icon: Search,
                     },
                     {
                         title: 'Platform settings',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { Mail, MapPin, Pencil, Phone } from '@lucide/vue';
 import type { Component } from 'vue';
 import { computed } from 'vue';
@@ -35,10 +35,6 @@ function formatDate(value: string): string {
 </script>
 
 <template>
-    <Head :title="title">
-        <meta v-if="description" name="description" :content="description" />
-    </Head>
-
     <div class="flex min-h-screen flex-col bg-background text-foreground">
         <PublicHeader container-class="max-w-4xl" />
 
