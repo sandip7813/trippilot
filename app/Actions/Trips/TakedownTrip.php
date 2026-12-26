@@ -10,14 +10,14 @@ use App\Models\User;
 use App\Notifications\TripTakenDownNotification;
 
 /**
- * Admin moderation: unpublishes a trip and marks every open report against
+ * Admin moderation: unpublishes a trip, turns off its share link and marks every open report against
  * it as actioned.
  */
 class TakedownTrip
 {
     public function __invoke(Trip $trip): void
     {
-        $trip->update(['visibility' => TripVisibility::Private]);
+        $trip->update(['visibility' => TripVisibility::Private, 'share_token' => null]);
 
         TripReport::query()
             ->where('trip_id', (string) $trip->id)

@@ -7,6 +7,7 @@ use App\Models\ContentPage;
 use App\Models\User;
 use App\Services\Credits\AiCreditCharger;
 use App\Services\Credits\CreditCosts;
+use App\Services\Trips\UpcomingTripCounts;
 use App\Support\PageMeta;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -26,6 +27,7 @@ class HandleInertiaRequests extends Middleware
     public function __construct(
         private AiCreditCharger $creditCharger,
         private CreditCosts $creditCosts,
+        private UpcomingTripCounts $upcomingTripCounts,
     ) {}
 
     /**
@@ -76,6 +78,9 @@ class HandleInertiaRequests extends Middleware
                 'locale' => config('trippilot.currency_locale', 'en-IN'),
             ],
             'credits' => fn (): ?array => $this->creditsFor($request->user()),
+            'upcomingTripCounts' => fn (): ?array => $request->user() !== null
+                ? $this->upcomingTripCounts->forUser($request->user())
+                : null,
             'footerPages' => fn (): array => ContentPage::footerLinks(),
         ];
     }

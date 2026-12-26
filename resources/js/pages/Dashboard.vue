@@ -128,6 +128,7 @@ const nextTripTiming = computed(() => {
 const kpis = computed(() => [
     {
         label: 'Active trips',
+        href: tripsIndex(),
         value: props.stats.trips,
         detail: `${props.phaseCounts.upcoming} upcoming`,
         icon: Map,
@@ -135,6 +136,7 @@ const kpis = computed(() => [
     },
     {
         label: 'Road trips',
+        href: roadTripsIndex(),
         value: props.stats.road_trips,
         detail: 'Routes & stops mapped',
         icon: Route,
@@ -142,6 +144,7 @@ const kpis = computed(() => [
     },
     {
         label: 'Favourites',
+        href: tripsIndex({ query: { filter: 'favorites' } }),
         value: props.stats.favorites,
         detail: 'Starred itineraries',
         icon: Star,
@@ -149,6 +152,7 @@ const kpis = computed(() => [
     },
     {
         label: 'Shared with you',
+        href: tripsIndex({ query: { filter: 'shared' } }),
         value: props.stats.invited,
         detail: 'Collaborative trips',
         icon: Users,
@@ -297,10 +301,11 @@ function initials(name: string | null | undefined): string {
 
         <!-- KPI strip -->
         <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div
+            <Link
                 v-for="kpi in kpis"
                 :key="kpi.label"
-                class="group relative isolate flex flex-col gap-3 overflow-hidden rounded-2xl bg-linear-to-br p-5 text-white shadow-lg transition-transform duration-200 hover:-translate-y-1 md:p-6"
+                :href="kpi.href"
+                class="group relative isolate flex flex-col gap-3 overflow-hidden rounded-2xl bg-linear-to-br p-5 text-white shadow-lg transition-transform duration-200 hover:-translate-y-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none md:p-6"
                 :class="kpi.tile"
             >
                 <component
@@ -324,7 +329,7 @@ function initials(name: string | null | undefined): string {
                 <span class="text-xs text-white/80">
                     {{ kpi.detail }}
                 </span>
-            </div>
+            </Link>
         </section>
 
         <div class="grid gap-8 lg:grid-cols-3">

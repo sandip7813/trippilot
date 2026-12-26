@@ -19,6 +19,7 @@ import PageHeader from '@/components/PageHeader.vue';
 import TripBadges from '@/components/TripBadges.vue';
 import TripPager from '@/components/TripPager.vue';
 import TripPhaseTabs from '@/components/TripPhaseTabs.vue';
+import TripReopenButton from '@/components/TripReopenButton.vue';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -54,11 +55,12 @@ const props = defineProps<{
 
 const tripListProps = ['trips', 'phase', 'phaseCounts', 'counts'];
 
-const totalTrips = computed(
-    () =>
-        props.phaseCounts.upcoming +
-        props.phaseCounts.ongoing +
-        props.phaseCounts.past,
+const totalTrips = computed(() =>
+    props.filter === 'closed'
+        ? props.counts.closed
+        : props.phaseCounts.upcoming +
+          props.phaseCounts.ongoing +
+          props.phaseCounts.past,
 );
 
 defineOptions({
@@ -75,6 +77,7 @@ defineOptions({
 const filters: { key: TripFilter; label: string }[] = [
     { key: 'all', label: 'All trips' },
     { key: 'favorites', label: 'Favorites' },
+    { key: 'closed', label: 'Closed' },
     { key: 'archived', label: 'Archived' },
     { key: 'shared', label: 'Invited' },
 ];
@@ -109,7 +112,10 @@ function coverThumbUrl(trip: Trip): string | null {
 }
 
 function canEdit(trip: Trip): boolean {
-    return trip.is_owner || trip.collaborator_role === 'editor';
+    return (
+        !trip.is_closed &&
+        (trip.is_owner || trip.collaborator_role === 'editor')
+    );
 }
 </script>
 
@@ -157,11 +163,13 @@ function canEdit(trip: Trip): boolean {
             :title="
                 filter === 'favorites'
                     ? 'No favorite trips'
-                    : filter === 'archived'
-                      ? 'No archived trips'
-                      : filter === 'shared'
-                        ? 'No invited trips'
-                        : 'No trips yet'
+                    : filter === 'closed'
+                      ? 'No closed trips'
+                      : filter === 'archived'
+                        ? 'No archived trips'
+                        : filter === 'shared'
+                          ? 'No invited trips'
+                          : 'No trips yet'
             "
             :description="
                 filter === 'all'
@@ -182,6 +190,7 @@ function canEdit(trip: Trip): boolean {
 
         <template v-else>
             <TripPhaseTabs
+                v-if="filter !== 'closed'"
                 :phase="phase"
                 :counts="phaseCounts"
                 :href="
@@ -335,10 +344,16 @@ function canEdit(trip: Trip): boolean {
                             </div>
                         </div>
 
-                        <div class="mt-3 flex gap-2">
-                            <Button size="sm" as-child class="min-w-0 flex-1">
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <Button size="sm" as-child class="min-w-fit flex-1">
                                 <Link :href="show(trip.id)">View trip</Link>
                             </Button>
+                            <TripReopenButton
+                                v-if="trip.is_owner && trip.is_closed"
+                                :trip-id="trip.id"
+                                variant="outline"
+                                size="sm"
+                            />
                             <Button
                                 v-if="canEdit(trip)"
                                 variant="outline"

@@ -7,6 +7,7 @@ import {
     Heart,
     House,
     Landmark,
+    Lock,
     Mountain,
     Plane,
     Route,
@@ -36,6 +37,7 @@ withDefaults(
             | 'trip_scope_label'
             | 'is_owner'
             | 'collaborator_role'
+            | 'is_closed'
         >;
         size?: 'sm' | 'md';
         showScope?: boolean;
@@ -66,6 +68,9 @@ const travelStyleIcons: Record<TravelStyle, Component> = {
 
 <template>
     <div class="flex flex-wrap items-center gap-1.5">
+        <TripBadge v-if="trip.is_closed" :icon="Lock" :size="size">
+            Closed
+        </TripBadge>
         <TripBadge :tone="statusTones[trip.status]" :size="size" dot>
             {{ trip.status_label }}
         </TripBadge>

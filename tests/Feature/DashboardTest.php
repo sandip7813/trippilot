@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\TripCollaboratorRole;
 use App\Models\Trip;
 use App\Models\User;
 
@@ -139,4 +140,35 @@ test('recent trips show whether each trip is upcoming, ongoing or completed', fu
                 'Undated' => 'Upcoming',
                 'Under way' => 'Ongoing',
             ]));
+});
+
+test('the sidebar counts only upcoming trips behind each link', function () {
+    skipUnlessMongoDbAvailable();
+    Trip::query()->whereNotNull('_id')->delete();
+
+    $user = User::factory()->create();
+    $other = User::factory()->create();
+    $upcoming = ['start_date' => now()->addWeek(), 'end_date' => now()->addWeeks(2)];
+    $past = ['start_date' => now()->subWeeks(2), 'end_date' => now()->subWeek()];
+
+    Trip::factory()->forUser($user)->create($upcoming);
+    Trip::factory()->forUser($user)->road()->create($upcoming);
+    Trip::factory()->forUser($user)->openTrip()->create($upcoming);
+    Trip::factory()->forUser($other)->openTrip()->withCollaborator($user, TripCollaboratorRole::Member)->create($upcoming);
+    Trip::factory()->forUser($other)->openTrip()->withCollaborator($user, TripCollaboratorRole::Viewer)->create($upcoming);
+
+    Trip::factory()->forUser($user)->road()->create($past);
+    Trip::factory()->forUser($user)->openTrip()->create($past);
+    Trip::factory()->forUser($user)->archived()->create($upcoming);
+    Trip::factory()->forUser($other)->openTrip()->create($upcoming);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertInertia(fn ($page) => $page
+            ->where('upcomingTripCounts', ['trips' => 5, 'road_trips' => 1, 'group_tours' => 2]));
+});
+
+test('guests get no upcoming trip counts', function () {
+    $this->get(route('contact'))
+        ->assertInertia(fn ($page) => $page->where('upcomingTripCounts', null));
 });

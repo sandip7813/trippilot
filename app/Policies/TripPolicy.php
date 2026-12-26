@@ -25,7 +25,7 @@ class TripPolicy
 
     public function update(User $user, Trip $trip): bool
     {
-        return $trip->isEditableBy($user);
+        return ! $trip->isClosed() && $trip->isEditableBy($user);
     }
 
     public function delete(User $user, Trip $trip): bool
@@ -40,12 +40,12 @@ class TripPolicy
 
     public function generateItinerary(User $user, Trip $trip): bool
     {
-        return $trip->isEditableBy($user);
+        return ! $trip->isClosed() && $trip->isEditableBy($user);
     }
 
     public function chat(User $user, Trip $trip): bool
     {
-        return $trip->isEditableBy($user);
+        return ! $trip->isClosed() && $trip->isEditableBy($user);
     }
 
     /**
@@ -92,6 +92,32 @@ class TripPolicy
     }
 
     public function manageCollaborators(User $user, Trip $trip): bool
+    {
+        return $this->ownsTrip($user, $trip);
+    }
+
+    /**
+     * Turning on a share link or inviting people. Closed trips can't be
+     * shared; removing access stays under the abilities above and below.
+     */
+    public function share(User $user, Trip $trip): bool
+    {
+        return $this->ownsTrip($user, $trip) && ! $trip->isClosed();
+    }
+
+    /**
+     * Only the owner can close a trip or reopen it.
+     */
+    public function close(User $user, Trip $trip): bool
+    {
+        return $this->ownsTrip($user, $trip);
+    }
+
+    /**
+     * The link opens the trip to anyone who has it, so only the owner can
+     * turn it on or off.
+     */
+    public function manageShareLink(User $user, Trip $trip): bool
     {
         return $this->ownsTrip($user, $trip);
     }

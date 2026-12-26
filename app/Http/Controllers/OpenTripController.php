@@ -27,7 +27,7 @@ class OpenTripController extends Controller
     {
         $showPast = $request->boolean('past');
 
-        $query = Trip::query()->published();
+        $query = Trip::query()->published()->whereNull('closed_at');
         $query = $showPast ? $query->pastTrips() : $query->upcomingOrOngoing();
 
         if ($category = $request->string('category')->toString()) {

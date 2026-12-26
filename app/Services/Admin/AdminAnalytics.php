@@ -74,7 +74,7 @@ class AdminAnalytics
         try {
             /** @var Collection<int, Trip> $trips */
             $trips = Trip::query()
-                ->active()
+                ->notArchived()
                 ->get(['type', 'trip_scope', 'destination', 'created_at']);
         } catch (Throwable $exception) {
             Log::warning('Admin analytics could not query trips.', ['message' => $exception->getMessage()]);

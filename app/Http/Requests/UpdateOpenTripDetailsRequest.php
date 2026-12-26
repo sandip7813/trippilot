@@ -15,7 +15,7 @@ class UpdateOpenTripDetailsRequest extends FormRequest
         /** @var Trip $trip */
         $trip = $this->route('trip');
 
-        return $this->user() !== null && $this->user()->can('publish', $trip);
+        return $this->user() !== null && $this->user()->can('publish', $trip) && ! $trip->isClosed();
     }
 
     /**

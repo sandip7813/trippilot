@@ -59,7 +59,9 @@ const chatHint = computed((): string => {
     }
 
     if (!props.canEdit) {
-        return 'You have view-only access to this trip, so chatting is disabled.';
+        return props.trip.is_closed
+            ? 'This trip is closed, so chatting is disabled.'
+            : 'You have view-only access to this trip, so chatting is disabled.';
     }
 
     if (isRoadTrip.value) {

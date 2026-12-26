@@ -5,6 +5,7 @@ namespace App\Services\Trips;
 use App\Enums\TripStatus;
 use App\Models\Trip;
 use App\Support\PageMeta;
+use App\Support\Trips\TripDateRange;
 use Illuminate\Support\Carbon;
 
 /**
@@ -20,14 +21,14 @@ class OpenTripPageMeta
     {
         $start = $overview['start_date'] !== null ? Carbon::parse($overview['start_date']) : null;
         $end = $overview['end_date'] !== null ? Carbon::parse($overview['end_date']) : null;
-        $dates = $this->dateRange($start, $end);
+        $dates = TripDateRange::format($start, $end);
 
         return new PageMeta(
             title: $dates === null ? $overview['title'] : "{$overview['title']}: {$dates}",
             description: $this->description($overview, $start, $end, $dates),
             path: route('open-trips.show', $trip, absolute: false),
             imageUrl: $overview['cover_image_thumb_url'],
-            isIndexable: $trip->status !== TripStatus::Archived,
+            isIndexable: $trip->status !== TripStatus::Archived && ! $trip->isClosed(),
         );
     }
 
@@ -62,21 +63,5 @@ class OpenTripPageMeta
             : 'View the trip details on '.config('app.name').'.';
 
         return implode(' ', $sentences);
-    }
-
-    /**
-     * Shortest readable form: "12–16 Jan 2027", "30 Jan – 2 Feb 2027".
-     */
-    private function dateRange(?Carbon $start, ?Carbon $end): ?string
-    {
-        if ($start === null || $end === null || $start->isSameDay($end)) {
-            return ($start ?? $end)?->format('j M Y');
-        }
-
-        return match (true) {
-            $start->isSameMonth($end) => $start->format('j').'–'.$end->format('j M Y'),
-            $start->isSameYear($end) => $start->format('j M').' – '.$end->format('j M Y'),
-            default => $start->format('j M Y').' – '.$end->format('j M Y'),
-        };
     }
 }

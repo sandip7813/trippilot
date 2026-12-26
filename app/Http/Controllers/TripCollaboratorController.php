@@ -17,7 +17,7 @@ class TripCollaboratorController extends Controller
 {
     public function store(StoreTripCollaboratorRequest $request, Trip $trip, AddTripCollaborator $addTripCollaborator): RedirectResponse
     {
-        $this->authorize('manageCollaborators', $trip);
+        $this->authorize('share', $trip);
 
         $email = $request->validated('email');
         $role = TripCollaboratorRole::from($request->validated('role'));

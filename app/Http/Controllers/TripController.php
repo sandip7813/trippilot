@@ -55,14 +55,16 @@ class TripController extends Controller
         $query = match ($filter) {
             'favorites' => $query->favorites()->active(),
             'archived' => $query->archived(),
+            'closed' => $query->closed(),
             default => $query->active(),
         };
 
         $phase = TripPhase::tryFrom($request->string('phase')->toString()) ?? TripPhase::Upcoming;
 
-        $trips = (clone $query)
-            ->inPhase($phase)
-            ->orderedForPhase($phase)
+        // Closed trips are one list, latest closed first, whatever their dates.
+        $trips = ($filter === 'closed'
+            ? (clone $query)->orderByDesc('closed_at')
+            : (clone $query)->inPhase($phase)->orderedForPhase($phase))
             ->paginate(9)
             ->withQueryString()
             ->through(fn (Trip $trip): array => $trip->toFrontend());
@@ -617,7 +619,7 @@ class TripController extends Controller
     }
 
     /**
-     * @return array{all: int, favorites: int, archived: int, shared: int}
+     * @return array{all: int, favorites: int, closed: int, archived: int, shared: int}
      */
     protected function tripCounts(int $userId): array
     {
@@ -626,6 +628,7 @@ class TripController extends Controller
         return [
             'all' => Trip::query()->forUserOrCollaborator($userId)->active()->count(),
             'favorites' => (clone $base)->favorites()->active()->count(),
+            'closed' => Trip::query()->forUserOrCollaborator($userId)->closed()->count(),
             'archived' => (clone $base)->archived()->count(),
             'shared' => Trip::query()->sharedWithUser($userId)->active()->count(),
         ];

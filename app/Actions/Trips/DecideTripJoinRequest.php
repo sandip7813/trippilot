@@ -30,6 +30,10 @@ class DecideTripJoinRequest
     {
         $this->guardPending($request);
 
+        if ($trip->isClosed()) {
+            throw new RuntimeException('This trip is closed. Reopen it to accept requests.');
+        }
+
         if (! $trip->hasOpenSeats()) {
             throw new RuntimeException('This trip is full.');
         }

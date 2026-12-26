@@ -43,9 +43,13 @@ import TripHubPanelHeader from '@/components/trip-hub/TripHubPanelHeader.vue';
 import TripHubTabs from '@/components/trip-hub/TripHubTabs.vue';
 import type { TripHubTab } from '@/components/trip-hub/TripHubTabs.vue';
 import TripBadge from '@/components/TripBadge.vue';
+import TripCloseButton from '@/components/TripCloseButton.vue';
+import TripClosedNotice from '@/components/TripClosedNotice.vue';
 import TripCoverPlaceholder from '@/components/TripCoverPlaceholder.vue';
 import TripCoverRegenerateButton from '@/components/TripCoverRegenerateButton.vue';
 import TripCoverUploadButton from '@/components/TripCoverUploadButton.vue';
+import TripReopenButton from '@/components/TripReopenButton.vue';
+import TripShareLinkPanel from '@/components/TripShareLinkPanel.vue';
 import TripWeatherCard from '@/components/TripWeatherCard.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -142,7 +146,9 @@ const detailTabs = computed<TripHubTab[]>(() => [
 const activePanel = ref<PanelTab>('amenities');
 
 const canEdit = computed(
-    () => props.trip.is_owner || props.trip.collaborator_role === 'editor',
+    () =>
+        !props.trip.is_closed &&
+        (props.trip.is_owner || props.trip.collaborator_role === 'editor'),
 );
 
 const shareDialogOpen = ref(false);
@@ -362,6 +368,8 @@ onUnmounted(() => {
     <Head :title="trip.title" />
 
     <div class="flex flex-1 flex-col gap-5 p-4 md:p-6">
+        <TripClosedNotice v-if="trip.is_closed" :trip="trip" />
+
         <div
             v-if="trip.is_owner && trip.visibility === 'public'"
             class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 p-4"
@@ -503,7 +511,7 @@ onUnmounted(() => {
                 </Button>
                 <div class="flex items-center gap-2">
                     <Button
-                        v-if="trip.is_owner"
+                        v-if="trip.is_owner && !trip.is_closed"
                         variant="outline"
                         size="sm"
                         @click="shareDialogOpen = true"
@@ -511,6 +519,17 @@ onUnmounted(() => {
                         <UserPlus class="mr-1.5 size-4" />
                         Share
                     </Button>
+                    <TripCloseButton
+                        v-if="trip.is_owner && !trip.is_closed"
+                        :trip="trip"
+                        size="sm"
+                    />
+                    <TripReopenButton
+                        v-if="trip.is_owner && trip.is_closed"
+                        :trip-id="trip.id"
+                        variant="outline"
+                        size="sm"
+                    />
                     <Button v-if="canEdit" variant="outline" size="sm" as-child>
                         <Link :href="edit(trip.id)">
                             <Pencil class="mr-1.5 size-4" />
@@ -525,10 +544,20 @@ onUnmounted(() => {
                     <DialogHeader>
                         <DialogTitle>Share "{{ trip.title }}"</DialogTitle>
                         <DialogDescription>
-                            Invite another TripPilot user to view or edit this
-                            trip.
+                            Send a view-only link, or invite a TripPilot user to
+                            view or edit.
                         </DialogDescription>
                     </DialogHeader>
+
+                    <TripShareLinkPanel
+                        :trip-id="trip.id"
+                        :trip-title="trip.title"
+                        :share-url="trip.share_url ?? null"
+                    />
+
+                    <p class="border-t pt-4 text-sm font-medium">
+                        Invite by email
+                    </p>
 
                     <form class="space-y-4" @submit.prevent="addCollaborator">
                         <div class="flex items-end gap-2">
@@ -862,6 +891,7 @@ onUnmounted(() => {
                         class="flex flex-wrap items-center gap-2 md:justify-end"
                     >
                         <Form
+                            v-if="canEdit"
                             v-bind="
                                 RoadTripController.computeRoute.form(trip.id)
                             "
@@ -885,6 +915,7 @@ onUnmounted(() => {
                         </Form>
 
                         <Form
+                            v-if="canEdit"
                             v-bind="
                                 RoadTripController.suggestBreaks.form(trip.id)
                             "
@@ -1044,14 +1075,17 @@ onUnmounted(() => {
                         <div>
                             <h2 class="text-base font-semibold">Route tools</h2>
                             <p class="mt-1 text-sm text-muted-foreground">
-                                Recalculate your route after changing stops, or
-                                let AI suggest fuel, food, and rest breaks along
-                                the way.
+                                {{
+                                    canEdit
+                                        ? 'Recalculate your route after changing stops, or let AI suggest fuel, food, and rest breaks along the way.'
+                                        : 'You can view this route but not change it.'
+                                }}
                             </p>
                         </div>
 
                         <div class="grid gap-3 sm:grid-cols-2">
                             <Form
+                                v-if="canEdit"
                                 v-bind="
                                     RoadTripController.computeRoute.form(
                                         trip.id,
@@ -1092,6 +1126,7 @@ onUnmounted(() => {
                             </Form>
 
                             <Form
+                                v-if="canEdit"
                                 v-bind="
                                     RoadTripController.suggestBreaks.form(
                                         trip.id,
@@ -1443,6 +1478,7 @@ onUnmounted(() => {
                                 </p>
 
                                 <Form
+                                    v-if="canEdit"
                                     v-bind="
                                         RoadTripController.acceptBreak.form(
                                             trip.id,
@@ -1512,6 +1548,7 @@ onUnmounted(() => {
                                     </p>
                                 </div>
                                 <Form
+                                    v-if="canEdit"
                                     v-bind="
                                         RoadTripController.removeStop.form(
                                             trip.id,

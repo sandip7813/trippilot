@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { Form, router } from '@inertiajs/vue3';
+import { Form, router, usePage } from '@inertiajs/vue3';
 import { Globe, Lock, Megaphone } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import InputError from '@/components/InputError.vue';
 import OpenTripDetailsFields from '@/components/OpenTripDetailsFields.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,9 +18,45 @@ const { trip } = defineProps<{ trip: Trip }>();
 const isPublic = () => trip.visibility === 'public';
 const isSheetShared = () => trip.expense_sheet_visibility === 'shared';
 
-const publishing = ref(false);
+const page = usePage();
+const publishError = computed(
+    () => (page.props.errors as Record<string, string>).visibility,
+);
 
-function togglePublish() {
+const publishing = ref(false);
+const detailsForm = ref<HTMLElement | null>(null);
+/** Set while Publish waits for the group details to be saved. */
+const publishAfterSave = ref(false);
+
+/**
+ * Save what is in the form before publishing, so details that were filled in
+ * but not saved count. The browser points out required fields left empty.
+ */
+function saveAndPublish(): void {
+    const form = detailsForm.value?.querySelector('form');
+
+    if (!form?.reportValidity()) {
+        return;
+    }
+
+    publishing.value = true;
+    publishAfterSave.value = true;
+    form.requestSubmit();
+}
+
+function onDetailsSaved(): void {
+    if (publishAfterSave.value) {
+        publishAfterSave.value = false;
+        togglePublish();
+    }
+}
+
+function onDetailsRejected(): void {
+    publishAfterSave.value = false;
+    publishing.value = false;
+}
+
+function togglePublish(): void {
     publishing.value = true;
     const action = isPublic() ? unpublish(trip.id) : publish(trip.id);
 
@@ -75,40 +112,46 @@ function toggleExpenseSheetVisibility() {
                         Publishing lets other travelers find this trip on
                         Discover, contact you, and request to join.
                     </p>
+                    <InputError class="mt-2" :message="publishError" />
                 </div>
                 <Button
                     :variant="isPublic() ? 'outline' : 'default'"
                     :disabled="publishing"
-                    @click="togglePublish"
+                    @click="isPublic() ? togglePublish() : saveAndPublish()"
                 >
                     <Spinner v-if="publishing" class="mr-2" />
                     {{ isPublic() ? 'Unpublish' : 'Publish' }}
                 </Button>
             </div>
 
-            <Form
-                v-bind="updateOpenTripDetails.form(trip.id)"
-                v-slot="{ errors, processing, recentlySuccessful }"
-                class="space-y-4"
-            >
-                <OpenTripDetailsFields
-                    :details="trip.open_trip"
-                    :errors="errors"
-                    :trip-start-date="trip.start_date"
-                />
+            <div ref="detailsForm">
+                <Form
+                    v-bind="updateOpenTripDetails.form(trip.id)"
+                    v-slot="{ errors, processing, recentlySuccessful }"
+                    class="space-y-4"
+                    :options="{ preserveScroll: true }"
+                    @success="onDetailsSaved"
+                    @error="onDetailsRejected"
+                >
+                    <OpenTripDetailsFields
+                        :details="trip.open_trip"
+                        :errors="errors"
+                        :trip-start-date="trip.start_date"
+                    />
 
-                <div class="flex items-center gap-3">
-                    <Button type="submit" :disabled="processing">
-                        <Spinner v-if="processing" class="mr-2" />
-                        Save group details
-                    </Button>
-                    <span
-                        v-if="recentlySuccessful"
-                        class="text-sm text-muted-foreground"
-                        >Saved.</span
-                    >
-                </div>
-            </Form>
+                    <div class="flex items-center gap-3">
+                        <Button type="submit" :disabled="processing">
+                            <Spinner v-if="processing" class="mr-2" />
+                            Save group details
+                        </Button>
+                        <span
+                            v-if="recentlySuccessful"
+                            class="text-sm text-muted-foreground"
+                            >Saved.</span
+                        >
+                    </div>
+                </Form>
+            </div>
 
             <div
                 class="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"

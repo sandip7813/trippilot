@@ -77,7 +77,7 @@ const seatsLeft = computed(() => {
                 <Megaphone class="size-5" />
                 Open trip
             </CardTitle>
-            <Button variant="outline" size="sm" as-child>
+            <Button v-if="!trip.is_closed" variant="outline" size="sm" as-child>
                 <Link :href="edit(trip.id)">Manage</Link>
             </Button>
         </CardHeader>

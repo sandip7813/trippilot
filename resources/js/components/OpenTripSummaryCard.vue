@@ -9,6 +9,7 @@ import { formatDisplayDateRange } from '@/lib/dates';
 export type OpenTripSummary = {
     id: string;
     title: string;
+    is_closed: boolean;
     type_label: string;
     destination: { label: string } | null;
     start_date: string | null;

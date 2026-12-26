@@ -115,6 +115,22 @@ export type TripItinerary = {
     budget_breakdown?: Record<string, unknown>;
 };
 
+/** The part of an itinerary that guests may see: no budget breakdown. */
+export type PublicItinerary = {
+    days: Array<{
+        day: number;
+        date?: string | null;
+        title?: string | null;
+        activities?: Array<{
+            time?: string | null;
+            title: string;
+            notes?: string | null;
+        }>;
+    }>;
+    summary: string;
+    packing_list: string[];
+};
+
 export type Trip = {
     id: string;
     user_id: number;
@@ -144,6 +160,8 @@ export type Trip = {
     status_label: string;
     phase: TripPhase;
     phase_label: string;
+    is_closed: boolean;
+    closed_at: string | null;
     is_favorite: boolean;
     notes: string | null;
     cover_image_url?: string | null;
@@ -165,6 +183,8 @@ export type Trip = {
     published_at?: string | null;
     expense_sheet_visibility?: 'private' | 'shared' | null;
     open_trip?: OpenTripDetails | null;
+    /** Only sent to the owner; null while the share link is off. */
+    share_url?: string | null;
     created_at: string | null;
     updated_at: string | null;
 };
@@ -192,7 +212,7 @@ export type TripOption = {
     label: string;
 };
 
-export type TripFilter = 'all' | 'favorites' | 'archived' | 'shared';
+export type TripFilter = 'all' | 'favorites' | 'closed' | 'archived' | 'shared';
 
 export type TripPhase = 'upcoming' | 'ongoing' | 'past';
 
@@ -201,6 +221,7 @@ export type TripPhaseCounts = Record<TripPhase, number>;
 export type TripCounts = {
     all: number;
     favorites: number;
+    closed: number;
     archived: number;
     shared: number;
 };

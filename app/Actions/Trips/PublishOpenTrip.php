@@ -11,12 +11,16 @@ use RuntimeException;
 /**
  * Toggles a trip's public visibility. Any user may publish their own trip as
  * an open trip, capped by config('trippilot.open_trips.max_active_per_user')
- * active (published and not yet past) trips at a time.
+ * active (published, not closed and not yet past) trips at a time.
  */
 class PublishOpenTrip
 {
     public function publish(Trip $trip, User $owner): void
     {
+        if ($trip->isClosed()) {
+            throw new RuntimeException('This trip is closed. Reopen it before publishing.');
+        }
+
         if ($trip->isPublic()) {
             return;
         }
@@ -29,10 +33,9 @@ class PublishOpenTrip
             );
         }
 
-        $limit = (int) config('trippilot.open_trips.max_active_per_user', 3);
-        $active = $this->activePublicTripCount($owner, excluding: $trip);
+        if ($this->hasReachedLimit($owner, excluding: $trip)) {
+            $limit = self::limit();
 
-        if ($active >= $limit) {
             throw new RuntimeException(
                 "You can only have {$limit} active open trips at a time. Unpublish one first."
             );
@@ -49,6 +52,16 @@ class PublishOpenTrip
         $trip->update(['visibility' => TripVisibility::Private]);
     }
 
+    public static function limit(): int
+    {
+        return (int) config('trippilot.open_trips.max_active_per_user', 3);
+    }
+
+    public function hasReachedLimit(User $owner, Trip $excluding): bool
+    {
+        return $this->activePublicTripCount($owner, $excluding) >= self::limit();
+    }
+
     private function activePublicTripCount(User $owner, Trip $excluding): int
     {
         return Trip::query()
@@ -56,7 +69,7 @@ class PublishOpenTrip
             ->where('visibility', TripVisibility::Public->value)
             ->where('id', '!=', (string) $excluding->id)
             ->get()
-            ->reject(fn (Trip $trip): bool => $trip->isPastTrip())
+            ->reject(fn (Trip $trip): bool => $trip->isPastTrip() || $trip->isClosed())
             ->count();
     }
 }

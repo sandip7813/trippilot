@@ -40,6 +40,13 @@ function errorKey(name: string): string {
     return namePrefix ? `${namePrefix}.${name}` : name;
 }
 
+/** Saved flags can come back as the "0"/"1" strings the form submitted. */
+function isOn(value: unknown, fallback: boolean): boolean {
+    return value === null || value === undefined
+        ? fallback
+        : Boolean(Number(value));
+}
+
 // Native <select>/<textarea> elements need local, uncontrolled state: a
 // reactive `:value` binding on a plain DOM element gets re-applied on every
 // re-render of this component (e.g. when a sibling field's error changes),
@@ -212,14 +219,15 @@ const joinDeadlineDisabled = computed(
 
         <div class="grid gap-4 sm:grid-cols-3">
             <div class="grid gap-2">
-                <Label :for="fieldName('cost_model')">Cost model</Label>
+                <Label :for="fieldName('cost_model')">Cost model *</Label>
                 <select
                     :id="fieldName('cost_model')"
                     :name="fieldName('cost_model')"
+                    required
                     v-model="costModel"
                     class="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                    <option value="">Not set</option>
+                    <option value="">Select a cost model</option>
                     <option value="cost_sharing">
                         Cost sharing (estimate)
                     </option>
@@ -285,8 +293,8 @@ const joinDeadlineDisabled = computed(
                 <Checkbox
                     :name="fieldName('share_itinerary_with_members')"
                     value="1"
-                    :default-checked="
-                        details?.share_itinerary_with_members ?? true
+                    :default-value="
+                        isOn(details?.share_itinerary_with_members, true)
                     "
                 />
                 Share the full itinerary with accepted members
@@ -300,7 +308,7 @@ const joinDeadlineDisabled = computed(
                 <Checkbox
                     :name="fieldName('member_names_visible')"
                     value="1"
-                    :default-checked="details?.member_names_visible ?? false"
+                    :default-value="isOn(details?.member_names_visible, false)"
                 />
                 Let members see each other's names
             </Label>

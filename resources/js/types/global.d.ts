@@ -40,6 +40,12 @@ declare module '@inertiajs/core' {
                 locationSearchEnabled: boolean;
             };
             credits: SharedCredits;
+            /** Null for guests. */
+            upcomingTripCounts: {
+                trips: number;
+                road_trips: number;
+                group_tours: number;
+            } | null;
             footerPages: FooterPageLink[];
             [key: string]: unknown;
         };

@@ -34,9 +34,13 @@ import TripHubTrainTimings from '@/components/trip-hub/TripHubTrainTimings.vue';
 import TripHubUsefulLinks from '@/components/trip-hub/TripHubUsefulLinks.vue';
 import TripBadge from '@/components/TripBadge.vue';
 import TripBadges from '@/components/TripBadges.vue';
+import TripCloseButton from '@/components/TripCloseButton.vue';
+import TripClosedNotice from '@/components/TripClosedNotice.vue';
 import TripCoverPlaceholder from '@/components/TripCoverPlaceholder.vue';
 import TripCoverRegenerateButton from '@/components/TripCoverRegenerateButton.vue';
 import TripCoverUploadButton from '@/components/TripCoverUploadButton.vue';
+import TripReopenButton from '@/components/TripReopenButton.vue';
+import TripShareLinkPanel from '@/components/TripShareLinkPanel.vue';
 import TripWeatherCard from '@/components/TripWeatherCard.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -88,7 +92,9 @@ defineOptions({
 });
 
 const canEdit = computed(
-    () => props.trip.is_owner || props.trip.collaborator_role === 'editor',
+    () =>
+        !props.trip.is_closed &&
+        (props.trip.is_owner || props.trip.collaborator_role === 'editor'),
 );
 
 const needsDestinationCoordinates = computed(
@@ -237,6 +243,8 @@ const { waitingForCover } = useTripCoverAutoRefresh();
     <Head :title="trip.title" />
 
     <div class="flex flex-1 flex-col gap-8 p-4 md:p-6">
+        <TripClosedNotice v-if="trip.is_closed" :trip="trip" />
+
         <div
             v-if="trip.is_owner && trip.visibility === 'public'"
             class="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 p-4"
@@ -433,13 +441,22 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                         </Link>
                     </Button>
                     <Button
-                        v-if="trip.is_owner"
+                        v-if="trip.is_owner && !trip.is_closed"
                         variant="outline"
                         @click="shareDialogOpen = true"
                     >
                         <UserPlus class="mr-2 size-4" />
                         Share
                     </Button>
+                    <TripCloseButton
+                        v-if="trip.is_owner && !trip.is_closed"
+                        :trip="trip"
+                    />
+                    <TripReopenButton
+                        v-if="trip.is_owner && trip.is_closed"
+                        :trip-id="trip.id"
+                        variant="outline"
+                    />
                     <Dialog v-if="trip.is_owner">
                         <DialogTrigger as-child>
                             <Button variant="destructive">
@@ -524,13 +541,22 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                 </Link>
             </Button>
             <Button
-                v-if="trip.is_owner"
+                v-if="trip.is_owner && !trip.is_closed"
                 variant="outline"
                 @click="shareDialogOpen = true"
             >
                 <UserPlus class="mr-2 size-4" />
                 Share
             </Button>
+            <TripCloseButton
+                v-if="trip.is_owner && !trip.is_closed"
+                :trip="trip"
+            />
+            <TripReopenButton
+                v-if="trip.is_owner && trip.is_closed"
+                :trip-id="trip.id"
+                variant="outline"
+            />
             <Dialog v-if="trip.is_owner">
                 <DialogTrigger as-child>
                     <Button variant="destructive">
@@ -593,9 +619,18 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                 <DialogHeader>
                     <DialogTitle>Share "{{ trip.title }}"</DialogTitle>
                     <DialogDescription>
-                        Invite another TripPilot user to view or edit this trip.
+                        Send a view-only link, or invite a TripPilot user to
+                        view or edit.
                     </DialogDescription>
                 </DialogHeader>
+
+                <TripShareLinkPanel
+                    :trip-id="trip.id"
+                    :trip-title="trip.title"
+                    :share-url="trip.share_url ?? null"
+                />
+
+                <p class="border-t pt-4 text-sm font-medium">Invite by email</p>
 
                 <form class="space-y-4" @submit.prevent="addCollaborator">
                     <div class="flex items-end gap-2">
@@ -774,7 +809,7 @@ const { waitingForCover } = useTripCoverAutoRefresh();
         </Dialog>
 
         <LocationCoordinatesAlert
-            v-if="needsDestinationCoordinates"
+            v-if="canEdit && needsDestinationCoordinates"
             :edit-url="edit.url(trip.id)"
         />
 

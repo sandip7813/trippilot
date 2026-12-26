@@ -74,23 +74,26 @@ const overviewNavItems: NavItem[] = [
     },
 ];
 
-const planNavItems: NavItem[] = [
+const planNavItems = computed<NavItem[]>(() => [
     {
         title: 'Trips',
         href: tripsIndex(),
         icon: Map,
+        upcomingCount: page.props.upcomingTripCounts?.trips,
     },
     {
         title: 'Road Trips',
         href: roadTripsIndex(),
         icon: MapPinned,
+        upcomingCount: page.props.upcomingTripCounts?.road_trips,
     },
     {
         title: 'Group Tours',
         href: groupToursIndex(),
         icon: Megaphone,
+        upcomingCount: page.props.upcomingTripCounts?.group_tours,
     },
-];
+]);
 
 const aiNavItems: NavItem[] = [
     {

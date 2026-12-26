@@ -11,6 +11,7 @@ import {
     History,
     Info,
     ListChecks,
+    Lock,
     MapPin,
     ShieldCheck,
     Sparkles,
@@ -22,6 +23,7 @@ import { computed, defineAsyncComponent, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import PublicFooter from '@/components/PublicFooter.vue';
 import PublicHeader from '@/components/PublicHeader.vue';
+import PublicTripItinerary from '@/components/PublicTripItinerary.vue';
 import TripHubRouteStopsList from '@/components/trip-hub/TripHubRouteStopsList.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -42,13 +44,21 @@ import UserAvatar from '@/components/UserAvatar.vue';
 import { shortCityLabel } from '@/composables/useTripRouteStops';
 import { formatDisplayDate, formatDisplayDateRange } from '@/lib/dates';
 import { login } from '@/routes';
-import { edit as editTrip, report as reportTrip } from '@/routes/trips';
+import {
+    edit as editTrip,
+    report as reportTrip,
+    show as showTrip,
+} from '@/routes/trips';
 import { store as storeInquiry } from '@/routes/trips/inquiries';
 import {
     destroy as withdrawJoinRequest,
     store as storeJoinRequest,
 } from '@/routes/trips/join-requests';
-import type { TripRouteMapPoint, TripRouteStop } from '@/types/trip';
+import type {
+    PublicItinerary,
+    TripRouteMapPoint,
+    TripRouteStop,
+} from '@/types/trip';
 
 const TripRouteMap = defineAsyncComponent({
     loader: () => import('@/components/trip-hub/TripRouteMap.vue'),
@@ -58,25 +68,6 @@ type OpenTripRoute = {
     chain: string[];
     timeline: TripRouteStop[];
     map_points: TripRouteMapPoint[];
-};
-
-type OpenTripItineraryActivity = {
-    time?: string | null;
-    title: string;
-    notes?: string | null;
-};
-
-type OpenTripItineraryDay = {
-    day: number;
-    date?: string | null;
-    title?: string;
-    activities?: OpenTripItineraryActivity[];
-};
-
-type OpenTripItinerary = {
-    days: OpenTripItineraryDay[];
-    summary: string;
-    packing_list: string[];
 };
 
 type OpenTripOverview = {
@@ -89,11 +80,12 @@ type OpenTripOverview = {
     start_date: string | null;
     end_date: string | null;
     cover_image_url: string | null;
+    is_closed: boolean;
     is_past: boolean;
     is_joinable: boolean;
     organizer: { name: string; avatar: string | null } | null;
     route: OpenTripRoute;
-    itinerary: OpenTripItinerary | null;
+    itinerary: PublicItinerary | null;
     group: {
         category: string | null;
         difficulty: string | null;
@@ -206,6 +198,11 @@ const hasOverviewDetails = computed(
         Boolean(trip.group.cost_inclusions),
 );
 
+/** A closed trip has no edit page, so its owner manages it from the trip page. */
+const manageUrl = computed(() =>
+    trip.is_closed ? showTrip(trip.id) : editTrip(trip.id),
+);
+
 const hasRouteTimeline = computed(() => trip.route.timeline.length >= 2);
 const canShowRouteMap = computed(() => trip.route.map_points.length > 0);
 </script>
@@ -251,7 +248,14 @@ const canShowRouteMap = computed(() => trip.route.map_points.length > 0);
                             {{ trip.travel_style_label }}
                         </Badge>
                         <Badge
-                            v-if="trip.is_past"
+                            v-if="trip.is_closed"
+                            class="gap-1.5 border border-white/30 bg-white/10 px-3 py-1 text-white backdrop-blur-md"
+                        >
+                            <Lock class="size-3" />
+                            Closed
+                        </Badge>
+                        <Badge
+                            v-else-if="trip.is_past"
                             class="gap-1.5 border border-white/30 bg-white/10 px-3 py-1 text-white backdrop-blur-md"
                         >
                             <History class="size-3" />
@@ -288,7 +292,7 @@ const canShowRouteMap = computed(() => trip.route.map_points.length > 0);
                         </div>
                         <Link
                             v-if="isOwner"
-                            :href="editTrip(trip.id)"
+                            :href="manageUrl"
                             class="text-sm font-medium text-white underline underline-offset-2 hover:text-white/80"
                         >
                             Manage this trip
@@ -410,7 +414,7 @@ const canShowRouteMap = computed(() => trip.route.map_points.length > 0);
 
                             <div class="space-y-2">
                                 <Button v-if="isOwner" as-child class="w-full">
-                                    <Link :href="editTrip(trip.id)"
+                                    <Link :href="manageUrl"
                                         >Manage this trip</Link
                                     >
                                 </Button>
@@ -490,7 +494,10 @@ const canShowRouteMap = computed(() => trip.route.map_points.length > 0);
                                 <Backpack class="size-4" />
                                 Itinerary
                             </TabsTrigger>
-                            <TabsTrigger v-if="!trip.is_past" value="join">
+                            <TabsTrigger
+                                v-if="!trip.is_past && !trip.is_closed"
+                                value="join"
+                            >
                                 <Sparkles class="size-4" />
                                 Join
                             </TabsTrigger>
@@ -669,86 +676,7 @@ const canShowRouteMap = computed(() => trip.route.map_points.length > 0);
                             value="itinerary"
                             class="mt-6 space-y-4"
                         >
-                            <p
-                                v-if="trip.itinerary.summary"
-                                class="text-sm leading-relaxed text-muted-foreground"
-                            >
-                                {{ trip.itinerary.summary }}
-                            </p>
-
-                            <div class="space-y-4">
-                                <Card
-                                    v-for="day in trip.itinerary.days"
-                                    :key="day.day"
-                                    class="card-vibrant overflow-hidden"
-                                >
-                                    <div class="brand-gradient h-1.5" />
-                                    <CardContent class="pt-4">
-                                        <div class="flex items-center gap-2">
-                                            <Badge variant="secondary"
-                                                >Day {{ day.day }}</Badge
-                                            >
-                                            <span
-                                                v-if="day.title"
-                                                class="text-sm font-semibold"
-                                            >
-                                                {{ day.title }}
-                                            </span>
-                                            <span
-                                                v-if="day.date"
-                                                class="text-xs text-muted-foreground"
-                                            >
-                                                {{
-                                                    formatDisplayDate(day.date)
-                                                }}
-                                            </span>
-                                        </div>
-                                        <ul
-                                            v-if="day.activities?.length"
-                                            class="mt-3 space-y-2"
-                                        >
-                                            <li
-                                                v-for="(
-                                                    activity, index
-                                                ) in day.activities"
-                                                :key="index"
-                                                class="flex gap-3 text-sm"
-                                            >
-                                                <span
-                                                    v-if="activity.time"
-                                                    class="w-14 shrink-0 font-medium text-muted-foreground"
-                                                >
-                                                    {{ activity.time }}
-                                                </span>
-                                                <div>
-                                                    <p class="font-medium">
-                                                        {{ activity.title }}
-                                                    </p>
-                                                    <p
-                                                        v-if="activity.notes"
-                                                        class="text-xs text-muted-foreground"
-                                                    >
-                                                        {{ activity.notes }}
-                                                    </p>
-                                                </div>
-                                            </li>
-                                        </ul>
-                                    </CardContent>
-                                </Card>
-                            </div>
-
-                            <div
-                                v-if="trip.itinerary.packing_list.length"
-                                class="flex flex-wrap gap-1.5"
-                            >
-                                <Badge
-                                    v-for="item in trip.itinerary.packing_list"
-                                    :key="item"
-                                    variant="outline"
-                                >
-                                    {{ item }}
-                                </Badge>
-                            </div>
+                            <PublicTripItinerary :itinerary="trip.itinerary" />
                         </TabsContent>
 
                         <TabsContent value="join" class="mt-6">

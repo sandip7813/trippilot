@@ -310,7 +310,7 @@ function requestStatusVariant(
                                 variant="secondary"
                                 class="bg-emerald-500/10 text-xs text-emerald-700 dark:text-emerald-300"
                             >
-                                Member
+                                {{ trip.is_closed ? 'Closed' : 'Member' }}
                             </Badge>
                         </template>
                     </OpenTripSummaryCard>

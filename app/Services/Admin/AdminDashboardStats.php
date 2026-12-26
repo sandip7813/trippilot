@@ -61,9 +61,9 @@ class AdminDashboardStats
     private function tripStats(): array
     {
         return $this->withMongo(fn (): array => [
-            'total' => Trip::query()->active()->count(),
-            'vacation' => Trip::query()->active()->where('type', TripType::Vacation->value)->count(),
-            'road' => Trip::query()->active()->where('type', TripType::Road->value)->count(),
+            'total' => Trip::query()->notArchived()->count(),
+            'vacation' => Trip::query()->notArchived()->where('type', TripType::Vacation->value)->count(),
+            'road' => Trip::query()->notArchived()->where('type', TripType::Road->value)->count(),
         ], [
             'total' => 0,
             'vacation' => 0,
@@ -74,7 +74,7 @@ class AdminDashboardStats
     private function countAssistantChatReplies(): int
     {
         return $this->withMongo(fn (): int => Trip::query()
-            ->active()
+            ->notArchived()
             ->whereNotNull('chat_messages')
             ->get(['chat_messages'])
             ->sum(function (Trip $trip): int {
@@ -90,7 +90,7 @@ class AdminDashboardStats
     {
         return $this->withMongo(
             fn (): int => Trip::query()
-                ->active()
+                ->notArchived()
                 ->where('itinerary.days.0', 'exists', true)
                 ->count(),
             0,

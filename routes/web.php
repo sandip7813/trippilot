@@ -14,7 +14,9 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OpenTripController;
 use App\Http\Controllers\OpenTripSettingsController;
 use App\Http\Controllers\RoadTripController;
+use App\Http\Controllers\SharedTripController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\TripClosureController;
 use App\Http\Controllers\TripCollaboratorController;
 use App\Http\Controllers\TripController;
 use App\Http\Controllers\TripExpenseController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\TripInquiryController;
 use App\Http\Controllers\TripJoinRequestController;
 use App\Http\Controllers\TripMembershipController;
 use App\Http\Controllers\TripReportController;
+use App\Http\Controllers\TripShareLinkController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -48,6 +51,13 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('open-trips/suggestions', [OpenTripController::class, 'suggestions'])->name('open-trips.suggestions');
     Route::get('open-trips/{trip}', [OpenTripController::class, 'show'])->name('open-trips.show');
 });
+
+// View-only page of a trip whose owner turned on its share link. Reachable
+// by guests, so it must go through SharedTripPresenter's whitelist.
+Route::get('shared/{token}', SharedTripController::class)
+    ->where('token', '[A-Za-z0-9]{40}')
+    ->middleware('throttle:60,1')
+    ->name('shared-trips.show');
 
 Route::middleware('auth')->group(function () {
     Route::get('contact/messages', [ContactMessageController::class, 'index'])->name('contact.messages.index');
@@ -107,6 +117,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('trips/{trip}/collaborators/{email}', [TripCollaboratorController::class, 'destroy'])
         ->where('email', '.*')
         ->name('trips.collaborators.destroy');
+
+    Route::post('trips/{trip}/close', [TripClosureController::class, 'close'])->name('trips.close');
+    Route::post('trips/{trip}/reopen', [TripClosureController::class, 'reopen'])->name('trips.reopen');
+
+    Route::post('trips/{trip}/share-link', [TripShareLinkController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('trips.share-link.store');
+    Route::delete('trips/{trip}/share-link', [TripShareLinkController::class, 'destroy'])
+        ->name('trips.share-link.destroy');
 
     Route::post('trips/{trip}/publish', [OpenTripSettingsController::class, 'publish'])
         ->middleware('throttle:10,1')

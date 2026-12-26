@@ -61,6 +61,8 @@ use MongoDB\Laravel\Eloquent\Model;
  * @property TripVisibility|null $visibility
  * @property Carbon|null $published_at
  * @property ExpenseSheetVisibility|null $expense_sheet_visibility
+ * @property string|null $share_token
+ * @property Carbon|null $closed_at
  * @property array{
  *     category: string|null,
  *     max_group_size: int|null,
@@ -130,6 +132,8 @@ class Trip extends Model
         'visibility',
         'published_at',
         'expense_sheet_visibility',
+        'share_token',
+        'closed_at',
         'open_trip',
     ];
 
@@ -146,6 +150,7 @@ class Trip extends Model
         ['collaborators.user_id' => 1],
         ['visibility' => 1],
         ['published_at' => -1],
+        ['share_token' => 1],
     ];
 
     /**
@@ -170,6 +175,7 @@ class Trip extends Model
             'cover_image_version' => 'integer',
             'visibility' => TripVisibility::class,
             'published_at' => 'datetime',
+            'closed_at' => 'datetime',
             'expense_sheet_visibility' => ExpenseSheetVisibility::class,
         ];
     }
@@ -495,6 +501,15 @@ class Trip extends Model
     }
 
     /**
+     * Closed by its owner: read-only except for expenses, and left out of
+     * active lists and counts.
+     */
+    public function isClosed(): bool
+    {
+        return $this->closed_at !== null;
+    }
+
+    /**
      * A public trip whose end date has already passed. Still viewable, but
      * joining is closed while contact stays open.
      */
@@ -634,6 +649,17 @@ class Trip extends Model
             return null;
         }
 
+        return $this->itineraryOverview();
+    }
+
+    /**
+     * The day-by-day plan without the budget breakdown, or null when the
+     * trip has no plan yet.
+     *
+     * @return array{days: list<array<string, mixed>>, summary: string, packing_list: list<string>}|null
+     */
+    public function itineraryOverview(): ?array
+    {
         $itinerary = $this->itineraryForFrontend();
 
         if ($itinerary['days'] === [] && $itinerary['summary'] === '') {
@@ -707,12 +733,12 @@ class Trip extends Model
     }
 
     /**
-     * Whether joining is currently open: public, not past, not full, and
+     * Whether joining is currently open: public, not closed, past or full, and
      * before the join deadline (when one is set).
      */
     public function isJoinable(): bool
     {
-        if (! $this->isPublic() || $this->isPastTrip() || ! $this->hasOpenSeats()) {
+        if (! $this->isPublic() || $this->isClosed() || $this->isPastTrip() || ! $this->hasOpenSeats()) {
             return false;
         }
 
@@ -901,9 +927,29 @@ class Trip extends Model
      * @param  Builder<Trip>  $query
      * @return Builder<Trip>
      */
-    public function scopeActive(Builder $query): Builder
+    public function scopeNotArchived(Builder $query): Builder
     {
         return $query->where('status', '!=', TripStatus::Archived->value);
+    }
+
+    /**
+     * Neither archived by an admin nor closed by the owner.
+     *
+     * @param  Builder<Trip>  $query
+     * @return Builder<Trip>
+     */
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->notArchived()->whereNull('closed_at');
+    }
+
+    /**
+     * @param  Builder<Trip>  $query
+     * @return Builder<Trip>
+     */
+    public function scopeClosed(Builder $query): Builder
+    {
+        return $query->notArchived()->whereNotNull('closed_at');
     }
 
     /**
@@ -986,6 +1032,7 @@ class Trip extends Model
             'published_at' => $isOwner ? $this->published_at?->toIso8601String() : null,
             'expense_sheet_visibility' => $isOwner ? $this->expenseSheetVisibility()->value : null,
             'open_trip' => $isOwner ? $this->openTripDetails() : null,
+            'share_url' => $isOwner && filled($this->share_token) ? route('shared-trips.show', $this->share_token) : null,
             'collaborator_role' => $viewer ? $this->collaboratorRole($viewer)?->value : null,
             'collaborators' => $this->collaboratorsVisibleTo($isOwner, $isMember),
             'owner' => (! $isOwner && $viewer !== null) ? $this->ownerForFrontend() : null,
@@ -1010,6 +1057,8 @@ class Trip extends Model
             'status_label' => $this->status->label(),
             'phase' => $this->phase()->value,
             'phase_label' => $this->phase()->shortLabel(),
+            'is_closed' => $this->isClosed(),
+            'closed_at' => $this->closed_at?->toIso8601String(),
             'is_favorite' => $this->is_favorite,
             'notes' => $isMember ? null : $this->notes,
             'cover_image_url' => $this->coverImageUrl(),

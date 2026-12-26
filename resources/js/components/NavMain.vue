@@ -4,6 +4,7 @@ import {
     SidebarGroup,
     SidebarGroupLabel,
     SidebarMenu,
+    SidebarMenuBadge,
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
@@ -90,6 +91,18 @@ function paletteFor(index: number): { icon: string; active: string } {
                         <span>{{ item.title }}</span>
                     </Link>
                 </SidebarMenuButton>
+                <SidebarMenuBadge
+                    v-if="item.upcomingCount"
+                    :class="[
+                        'top-2! right-2 rounded-full px-1.5',
+                        isCurrentUrl(item.href)
+                            ? 'bg-white/25 text-white! peer-hover/menu-button:text-white!'
+                            : 'bg-primary/10',
+                    ]"
+                >
+                    {{ item.upcomingCount }}
+                    <span class="sr-only">upcoming</span>
+                </SidebarMenuBadge>
             </SidebarMenuItem>
         </SidebarMenu>
     </SidebarGroup>
