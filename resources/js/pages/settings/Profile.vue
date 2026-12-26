@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { edit } from '@/routes/profile';
+import { show as showTraveler } from '@/routes/travelers';
 import { send } from '@/routes/verification';
 import type { CountryDialCodeOption } from '@/types';
 import type { TripLocation } from '@/types/trip';
@@ -40,6 +41,7 @@ const user = computed(() => page.props.auth.user);
 const homeCityLocation = ref<TripLocation | null>(homeCity ?? null);
 const mobileCountryCode = ref(user.value.mobile_country_code ?? '+91');
 const mobileNumber = ref(user.value.mobile_number ?? '');
+const bio = ref(user.value.bio ?? '');
 </script>
 
 <template>
@@ -151,6 +153,31 @@ const mobileNumber = ref(user.value.mobile_number ?? '');
                         :errors="errors"
                         hint="Used as the default starting point when you create a new trip."
                     />
+                </div>
+
+                <div class="grid gap-2">
+                    <Label for="bio">About me</Label>
+                    <textarea
+                        id="bio"
+                        v-model="bio"
+                        name="bio"
+                        rows="3"
+                        maxlength="500"
+                        placeholder="How do you like to travel?"
+                        class="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    />
+                    <InputError :message="errors.bio" />
+                    <p class="text-xs text-muted-foreground">
+                        Shown on your traveler profile with your full name,
+                        picture and reviews. Anyone can see it while you have a
+                        published open trip; otherwise only organizers of trips
+                        you join or ask to join.
+                        <Link
+                            :href="showTraveler(user.id)"
+                            class="font-medium text-foreground underline underline-offset-4"
+                            >View my profile</Link
+                        >
+                    </p>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-4">

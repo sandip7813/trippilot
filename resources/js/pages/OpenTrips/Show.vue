@@ -15,15 +15,18 @@ import {
     MapPin,
     ShieldCheck,
     Sparkles,
+    Star,
     Tag,
     Users,
 } from '@lucide/vue';
 import type { Component } from 'vue';
 import { computed, defineAsyncComponent, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
+import MobileNumberField from '@/components/MobileNumberField.vue';
 import PublicFooter from '@/components/PublicFooter.vue';
 import PublicHeader from '@/components/PublicHeader.vue';
 import PublicTripItinerary from '@/components/PublicTripItinerary.vue';
+import TravelerRatingBadge from '@/components/TravelerRatingBadge.vue';
 import TripHubRouteStopsList from '@/components/trip-hub/TripHubRouteStopsList.vue';
 import TripCopyButton from '@/components/TripCopyButton.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -46,6 +49,7 @@ import { shortCityLabel } from '@/composables/useTripRouteStops';
 import { formatDisplayDate, formatDisplayDateRange } from '@/lib/dates';
 import { login } from '@/routes';
 import { copy as startCopy } from '@/routes/open-trips';
+import { show as showTraveler } from '@/routes/travelers';
 import {
     copy as storeCopy,
     edit as editTrip,
@@ -57,6 +61,9 @@ import {
     destroy as withdrawJoinRequest,
     store as storeJoinRequest,
 } from '@/routes/trips/join-requests';
+import { index as reviewsIndex } from '@/routes/trips/reviews';
+import type { CountryDialCodeOption } from '@/types';
+import type { TravelerRating } from '@/types/review';
 import type {
     PublicItinerary,
     TripRouteMapPoint,
@@ -86,7 +93,12 @@ type OpenTripOverview = {
     is_closed: boolean;
     is_past: boolean;
     is_joinable: boolean;
-    organizer: { name: string; avatar: string | null } | null;
+    organizer: {
+        id: number;
+        name: string;
+        avatar: string | null;
+        rating: TravelerRating | null;
+    } | null;
     route: OpenTripRoute;
     itinerary: PublicItinerary | null;
     group: {
@@ -114,10 +126,12 @@ type MyJoinRequest = {
     is_pending: boolean;
 } | null;
 
-const { trip, isOwner, isMember, myJoinRequest } = defineProps<{
+const { trip, isOwner, isMember, canReview, myJoinRequest } = defineProps<{
     trip: OpenTripOverview;
     isOwner: boolean;
     isMember: boolean;
+    canReview: boolean;
+    countryDialCodes: CountryDialCodeOption[];
     myJoinRequest: MyJoinRequest;
 }>();
 
@@ -126,6 +140,10 @@ const isAuthenticated = () => Boolean(page.props.auth?.user);
 const wantsToCopy = page.url.includes('copy=1');
 
 const reportDialogOpen = ref(false);
+const mobileCountryCode = ref(
+    page.props.auth?.user?.mobile_country_code ?? '+91',
+);
+const mobileNumber = ref('');
 
 function humanize(value: string | null): string | null {
     if (!value) {
@@ -281,19 +299,25 @@ const canShowRouteMap = computed(() => trip.route.map_points.length > 0);
                     </h1>
 
                     <div class="mt-3 flex flex-wrap items-center gap-3">
-                        <div
+                        <Link
                             v-if="trip.organizer"
-                            class="flex items-center gap-2"
+                            :href="showTraveler(trip.organizer.id)"
+                            class="group flex flex-wrap items-center gap-2 text-sm text-white/90"
                         >
                             <UserAvatar
                                 :src="trip.organizer.avatar"
                                 :name="trip.organizer.name"
                                 class="size-9 ring-2 ring-white/60"
                             />
-                            <span class="text-sm text-white/90">
+                            <span
+                                class="underline-offset-2 group-hover:underline"
+                            >
                                 Organized by {{ trip.organizer.name }}
                             </span>
-                        </div>
+                            <TravelerRatingBadge
+                                :rating="trip.organizer.rating"
+                            />
+                        </Link>
                         <Link
                             v-if="isOwner"
                             :href="manageUrl"
@@ -456,6 +480,17 @@ const canShowRouteMap = computed(() => trip.route.map_points.length > 0);
                                         Contact organizer
                                     </Button>
                                 </template>
+                                <Button
+                                    v-if="canReview"
+                                    variant="outline"
+                                    class="w-full"
+                                    as-child
+                                >
+                                    <Link :href="reviewsIndex(trip.id)">
+                                        <Star class="mr-2 size-4" />
+                                        Rate your group
+                                    </Link>
+                                </Button>
                                 <TripCopyButton
                                     :action="storeCopy(trip.id)"
                                     :guest-href="startCopy(trip.id).url"
@@ -798,19 +833,28 @@ const canShowRouteMap = computed(() => trip.route.map_points.length > 0);
                                                 "
                                             />
                                         </div>
-                                        <div class="grid gap-2">
-                                            <Label for="phone"
-                                                >Phone number</Label
+                                        <div class="grid gap-1.5">
+                                            <MobileNumberField
+                                                v-model:country-code="
+                                                    mobileCountryCode
+                                                "
+                                                v-model:mobile-number="
+                                                    mobileNumber
+                                                "
+                                                :country-dial-codes="
+                                                    countryDialCodes
+                                                "
+                                                :error="
+                                                    errors.mobile_number ??
+                                                    errors.mobile_country_code
+                                                "
+                                            />
+                                            <p
+                                                class="text-xs text-muted-foreground"
                                             >
-                                            <Input
-                                                id="phone"
-                                                name="phone"
-                                                type="tel"
-                                                required
-                                            />
-                                            <InputError
-                                                :message="errors.phone"
-                                            />
+                                                The organizer sees it only after
+                                                accepting your request.
+                                            </p>
                                         </div>
                                         <div class="grid gap-2">
                                             <Label for="message"

@@ -24,6 +24,7 @@ trait ProfileValidationRules
             'email' => $this->emailRules($userId),
             'mobile_country_code' => $this->mobileCountryCodeRules(),
             'mobile_number' => $this->mobileNumberRules($mobileCountryCode),
+            'bio' => ['nullable', 'string', 'max:500'],
             ...$this->locationRules('home_city'),
         ];
     }

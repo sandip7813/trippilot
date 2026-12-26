@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Concerns\ProfileValidationRules;
 use App\Models\Trip;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SubmitTripJoinRequestRequest extends FormRequest
 {
+    use ProfileValidationRules;
+
     public function authorize(): bool
     {
         /** @var Trip $trip */
@@ -22,7 +25,8 @@ class SubmitTripJoinRequestRequest extends FormRequest
     {
         return [
             'travelers_count' => ['required', 'integer', 'min:1', 'max:20'],
-            'phone' => ['required', 'string', 'max:20'],
+            'mobile_country_code' => $this->mobileCountryCodeRules(),
+            'mobile_number' => $this->mobileNumberRules($this->string('mobile_country_code')->toString()),
             'message' => ['nullable', 'string', 'max:2000'],
             'accepts_terms' => ['accepted'],
         ];

@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import { CalendarDays, Compass, MapPin, Users, Wallet } from '@lucide/vue';
 import { computed } from 'vue';
+import TravelerRatingBadge from '@/components/TravelerRatingBadge.vue';
 import UserAvatar from '@/components/UserAvatar.vue';
 import { tripCardAccent } from '@/lib/card-accents';
 import { daysFromToday, formatShortDate } from '@/lib/dates';
@@ -199,6 +200,7 @@ const costLabel = computed(() => {
                         class="size-6"
                     />
                     <span class="truncate">{{ trip.organizer.name }}</span>
+                    <TravelerRatingBadge :rating="trip.organizer.rating" />
                 </span>
                 <span
                     v-if="compact && trip.end_date"

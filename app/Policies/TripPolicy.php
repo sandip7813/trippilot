@@ -203,6 +203,19 @@ class TripPolicy
         return $trip->isPublic() && ! $this->ownsTrip($user, $trip);
     }
 
+    /**
+     * Open the review page: there is someone on the trip they can review.
+     */
+    public function review(User $user, Trip $trip): bool
+    {
+        return $trip->revieweeIdsFor($user) !== [];
+    }
+
+    public function reviewTraveler(User $user, Trip $trip, User $reviewee): bool
+    {
+        return in_array($reviewee->id, $trip->revieweeIdsFor($user), true);
+    }
+
     protected function ownsTrip(User $user, Trip $trip): bool
     {
         return (int) $trip->user_id === $user->id;

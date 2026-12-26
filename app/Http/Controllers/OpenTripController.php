@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\CountryDialCode;
 use App\Enums\SeoPage;
 use App\Enums\TripJoinRequestStatus;
 use App\Models\Trip;
@@ -127,6 +128,8 @@ class OpenTripController extends Controller
             'trip' => $overview,
             'isOwner' => $user?->id === $trip->user_id,
             'isMember' => $user !== null && $trip->isMember($user),
+            'canReview' => $user !== null && $user->can('review', $trip),
+            'countryDialCodes' => CountryDialCode::options(),
             'myJoinRequest' => $myJoinRequest === null ? null : [
                 'id' => (string) $myJoinRequest->id,
                 'status' => $myJoinRequest->status->value,

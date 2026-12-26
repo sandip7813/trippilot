@@ -5,6 +5,7 @@ import {
     CalendarClock,
     ChevronRight,
     Coins,
+    Star,
     UserPlus,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -31,6 +32,7 @@ const kindIcons = {
     reminder: CalendarClock,
     shared: UserPlus,
     credits: Coins,
+    review: Star,
 };
 </script>
 

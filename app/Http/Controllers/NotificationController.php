@@ -41,6 +41,7 @@ class NotificationController extends Controller
             'kind' => match (true) {
                 isset($notification->data['days_until']) => 'reminder',
                 isset($notification->data['credits_added']), isset($notification->data['credits_event']) => 'credits',
+                isset($notification->data['is_review']) => 'review',
                 default => 'shared',
             },
             'title' => (string) ($notification->data['title'] ?? 'Notification'),

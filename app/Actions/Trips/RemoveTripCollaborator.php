@@ -5,6 +5,7 @@ namespace App\Actions\Trips;
 use App\Actions\Expenses\ManageExpenseParticipants;
 use App\Enums\ExpenseSheetVisibility;
 use App\Enums\TripCollaboratorRole;
+use App\Enums\TripPhase;
 use App\Models\Trip;
 use App\Models\User;
 use App\Notifications\TripMembershipEndedNotification;
@@ -25,7 +26,16 @@ class RemoveTripCollaborator
             ->values()
             ->all();
 
-        $trip->update(['collaborators' => $entries]);
+        $removedMemberId = ($removedEntry['role'] ?? null) === TripCollaboratorRole::Member->value
+            ? (int) ($removedEntry['user_id'] ?? 0)
+            : 0;
+
+        // They were on the trip, so they can still review it.
+        $pastMemberIds = $removedMemberId > 0 && $trip->phase() === TripPhase::Past
+            ? [...($trip->past_member_ids ?? []), $removedMemberId]
+            : ($trip->past_member_ids ?? []);
+
+        $trip->update(['collaborators' => $entries, 'past_member_ids' => $pastMemberIds]);
 
         if ($removedEntry === null || ($removedEntry['role'] ?? null) !== TripCollaboratorRole::Member->value) {
             return;

@@ -5,6 +5,7 @@ import {
     Compass,
     FileText,
     Flag,
+    MessageSquareWarning,
     HandCoins,
     History,
     House,
@@ -22,6 +23,7 @@ import {
     Shield,
     ShieldCheck,
     ShoppingCart,
+    UserPlus,
     Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -41,6 +43,7 @@ import { contact, dashboard, home } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { index as contentPagesIndex } from '@/routes/admin/content-pages';
 import { index as knowledgeIndex } from '@/routes/admin/knowledge';
+import { index as reviewReportsIndex } from '@/routes/admin/review-reports';
 import { settings as superSettings } from '@/routes/admin/super';
 import { index as contactMessagesIndex } from '@/routes/admin/super/contact-messages';
 import { index as creditGrantsIndex } from '@/routes/admin/super/credit-grants';
@@ -56,6 +59,7 @@ import {
     costs as creditCosts,
     history as creditHistory,
 } from '@/routes/credits';
+import { index as joinRequestsIndex } from '@/routes/join-requests';
 import { index as openTripsIndex } from '@/routes/open-trips';
 import { index as roadTripsIndex } from '@/routes/road-trips';
 import {
@@ -92,6 +96,12 @@ const planNavItems = computed<NavItem[]>(() => [
         href: groupToursIndex(),
         icon: Megaphone,
         upcomingCount: page.props.upcomingTripCounts?.group_tours,
+    },
+    {
+        title: 'Join Requests',
+        href: joinRequestsIndex(),
+        icon: UserPlus,
+        waitingCount: page.props.pendingJoinRequestCount,
     },
 ]);
 
@@ -188,6 +198,11 @@ const adminNavSections = computed<NavSection[]>(() => {
                     title: 'Reported Trips',
                     href: tripReportsIndex(),
                     icon: Flag,
+                },
+                {
+                    title: 'Reported Reviews',
+                    href: reviewReportsIndex(),
+                    icon: MessageSquareWarning,
                 },
             ],
         },

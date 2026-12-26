@@ -2,6 +2,7 @@
 
 namespace App\Services\Trips;
 
+use App\Enums\TripReviewRole;
 use App\Models\Trip;
 use App\Models\User;
 
@@ -13,6 +14,8 @@ use App\Models\User;
  */
 class OpenTripPresenter
 {
+    public function __construct(private readonly TripReviewPresenter $reviewPresenter) {}
+
     /**
      * @return array<string, mixed>
      */
@@ -103,7 +106,7 @@ class OpenTripPresenter
     }
 
     /**
-     * @return array{name: string, avatar: string|null}|null
+     * @return array{id: int, name: string, avatar: string|null, rating: array{average: float, count: int}|null}|null
      */
     private function organizer(Trip $trip): ?array
     {
@@ -114,8 +117,10 @@ class OpenTripPresenter
         }
 
         return [
+            'id' => $owner->id,
             'name' => $owner->first_name,
             'avatar' => $owner->avatar,
+            'rating' => $this->reviewPresenter->rating($owner, TripReviewRole::Organizer),
         ];
     }
 }

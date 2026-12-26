@@ -22,7 +22,7 @@ test('a logged in user can request to join an open trip', function () {
 
     $this->actingAs($requester)->post(route('trips.join-requests.store', $trip), [
         'travelers_count' => 2,
-        'phone' => '9876543210',
+        'mobile_country_code' => '+91', 'mobile_number' => '9876543210',
         'message' => 'Excited to join!',
         'accepts_terms' => true,
     ])->assertRedirect();
@@ -40,7 +40,7 @@ test('a guest cannot request to join', function () {
 
     $this->post(route('trips.join-requests.store', $trip), [
         'travelers_count' => 1,
-        'phone' => '9876543210',
+        'mobile_country_code' => '+91', 'mobile_number' => '9876543210',
         'accepts_terms' => true,
     ])->assertRedirect(route('login'));
 });
@@ -51,7 +51,7 @@ test('the owner cannot request to join their own trip', function () {
 
     $this->actingAs($owner)->post(route('trips.join-requests.store', $trip), [
         'travelers_count' => 1,
-        'phone' => '9876543210',
+        'mobile_country_code' => '+91', 'mobile_number' => '9876543210',
         'accepts_terms' => true,
     ])->assertForbidden();
 });
@@ -62,18 +62,18 @@ test('joining is blocked once the trip is past, full, or private', function () {
 
     $past = Trip::factory()->forUser($owner)->openTrip()->create(['end_date' => now()->subDay()]);
     $this->actingAs($requester)->post(route('trips.join-requests.store', $past), [
-        'travelers_count' => 1, 'phone' => '9876543210', 'accepts_terms' => true,
+        'travelers_count' => 1, 'mobile_country_code' => '+91', 'mobile_number' => '9876543210', 'accepts_terms' => true,
     ])->assertForbidden();
 
     $private = Trip::factory()->forUser($owner)->create();
     $this->actingAs($requester)->post(route('trips.join-requests.store', $private), [
-        'travelers_count' => 1, 'phone' => '9876543210', 'accepts_terms' => true,
+        'travelers_count' => 1, 'mobile_country_code' => '+91', 'mobile_number' => '9876543210', 'accepts_terms' => true,
     ])->assertForbidden();
 
     $full = Trip::factory()->forUser($owner)->openTrip()->create();
     $full->update(['open_trip' => array_merge($full->openTripDetails(), ['max_group_size' => 0])]);
     $this->actingAs($requester)->post(route('trips.join-requests.store', $full), [
-        'travelers_count' => 1, 'phone' => '9876543210', 'accepts_terms' => true,
+        'travelers_count' => 1, 'mobile_country_code' => '+91', 'mobile_number' => '9876543210', 'accepts_terms' => true,
     ])->assertForbidden();
 });
 
@@ -83,11 +83,11 @@ test('a user cannot submit a second pending request for the same trip', function
     $trip = Trip::factory()->forUser($owner)->openTrip()->create();
 
     $this->actingAs($requester)->post(route('trips.join-requests.store', $trip), [
-        'travelers_count' => 1, 'phone' => '9876543210', 'accepts_terms' => true,
+        'travelers_count' => 1, 'mobile_country_code' => '+91', 'mobile_number' => '9876543210', 'accepts_terms' => true,
     ]);
 
     $this->actingAs($requester)->post(route('trips.join-requests.store', $trip), [
-        'travelers_count' => 1, 'phone' => '9876543210', 'accepts_terms' => true,
+        'travelers_count' => 1, 'mobile_country_code' => '+91', 'mobile_number' => '9876543210', 'accepts_terms' => true,
     ])->assertSessionHasErrors('join');
 
     expect(TripJoinRequest::query()->where('trip_id', (string) $trip->id)->count())->toBe(1);
@@ -211,3 +211,33 @@ test('a member can leave and an owner can remove a member', function () {
     $this->actingAs($owner)->delete(route('trips.collaborators.destroy', [$trip, $member->email]))->assertRedirect();
     expect($trip->fresh()->isMember($member))->toBeFalse();
 });
+
+test('a join request keeps a valid phone number, which is optional', function (array $phone, ?string $saved) {
+    $trip = Trip::factory()->forUser(User::factory()->create())->openTrip()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('trips.join-requests.store', $trip), ['travelers_count' => 1, 'accepts_terms' => true, ...$phone])
+        ->assertSessionHasNoErrors();
+
+    expect(TripJoinRequest::query()->where('trip_id', (string) $trip->id)->sole()->phone)->toBe($saved);
+})->with([
+    'left empty' => [['mobile_country_code' => '+91', 'mobile_number' => ''], null],
+    'Indian number' => [['mobile_country_code' => '+91', 'mobile_number' => '9876543210'], '+91 9876543210'],
+    'Singapore number' => [['mobile_country_code' => '+65', 'mobile_number' => '81234567'], '+65 81234567'],
+]);
+
+test('a join request with an invalid phone number is rejected', function (array $phone, string $field) {
+    $trip = Trip::factory()->forUser(User::factory()->create())->openTrip()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('trips.join-requests.store', $trip), ['travelers_count' => 1, 'accepts_terms' => true, ...$phone])
+        ->assertSessionHasErrors($field);
+
+    expect(TripJoinRequest::query()->where('trip_id', (string) $trip->id)->exists())->toBeFalse();
+})->with([
+    'letters' => [['mobile_country_code' => '+91', 'mobile_number' => 'call me now'], 'mobile_number'],
+    'too short' => [['mobile_country_code' => '+91', 'mobile_number' => '98765'], 'mobile_number'],
+    'wrong length for the country' => [['mobile_country_code' => '+65', 'mobile_number' => '9876543210'], 'mobile_number'],
+    'missing country code' => [['mobile_number' => '9876543210'], 'mobile_country_code'],
+    'unknown country code' => [['mobile_country_code' => '+000', 'mobile_number' => '9876543210'], 'mobile_country_code'],
+]);

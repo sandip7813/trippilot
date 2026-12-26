@@ -16,6 +16,7 @@ use App\Http\Controllers\OpenTripSettingsController;
 use App\Http\Controllers\RoadTripController;
 use App\Http\Controllers\SharedTripController;
 use App\Http\Controllers\SitemapController;
+use App\Http\Controllers\TravelerProfileController;
 use App\Http\Controllers\TripClosureController;
 use App\Http\Controllers\TripCollaboratorController;
 use App\Http\Controllers\TripController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\TripJoinRequestController;
 use App\Http\Controllers\TripMembershipController;
 use App\Http\Controllers\TripPackingController;
 use App\Http\Controllers\TripReportController;
+use App\Http\Controllers\TripReviewController;
 use App\Http\Controllers\TripShareLinkController;
 use Illuminate\Support\Facades\Route;
 
@@ -54,6 +56,12 @@ Route::middleware('throttle:60,1')->group(function () {
     Route::get('open-trips/suggestions', [OpenTripController::class, 'suggestions'])->name('open-trips.suggestions');
     Route::get('open-trips/{trip}', [OpenTripController::class, 'show'])->name('open-trips.show');
 });
+
+// Organizers' profiles are open to guests; UserPolicy keeps the rest private.
+Route::get('travelers/{user}', [TravelerProfileController::class, 'show'])
+    ->whereNumber('user')
+    ->middleware('throttle:60,1')
+    ->name('travelers.show');
 
 // View-only page of a trip whose owner turned on its share link. Reachable
 // by guests, so it must go through SharedTripPresenter's whitelist.
@@ -173,6 +181,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:20,1')
         ->name('trips.inquiries.reply');
 
+    Route::get('join-requests', [TripJoinRequestController::class, 'pending'])->name('join-requests.index');
     Route::get('trips/{trip}/join-requests', [TripJoinRequestController::class, 'index'])->name('trips.join-requests.index');
     Route::post('trips/{trip}/join-requests', [TripJoinRequestController::class, 'store'])
         ->middleware('throttle:5,1')
@@ -189,6 +198,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('trips/{trip}/report', [TripReportController::class, 'store'])
         ->middleware('throttle:5,1')
         ->name('trips.report');
+
+    Route::get('trips/{trip}/reviews', [TripReviewController::class, 'index'])->name('trips.reviews.index');
+    Route::put('trips/{trip}/reviews/{reviewee}', [TripReviewController::class, 'store'])
+        ->whereNumber('reviewee')
+        ->middleware('throttle:20,1')
+        ->name('trips.reviews.store');
+    Route::delete('reviews/{review}', [TripReviewController::class, 'destroy'])->name('reviews.destroy');
+    Route::put('reviews/{review}/reply', [TripReviewController::class, 'reply'])
+        ->middleware('throttle:20,1')
+        ->name('reviews.reply');
+    Route::post('reviews/{review}/report', [TripReviewController::class, 'report'])
+        ->middleware('throttle:10,1')
+        ->name('reviews.report');
 
     Route::prefix('trips/{trip}/expenses')->name('trips.expenses.')->controller(TripExpenseController::class)->group(function () {
         Route::post('sheet', 'storeSheet')->name('sheet.store');

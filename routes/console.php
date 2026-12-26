@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('trippilot:send-trip-reminders')->dailyAt('08:00');
+Schedule::command('trippilot:send-review-invitations')->dailyAt('09:00');

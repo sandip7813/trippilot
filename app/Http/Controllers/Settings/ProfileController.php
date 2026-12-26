@@ -45,6 +45,10 @@ class ProfileController extends Controller
             'mobile_number' => $validated['mobile_number'] ?? null,
         ]);
 
+        if (array_key_exists('bio', $validated)) {
+            $user->bio = $validated['bio'];
+        }
+
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
         }

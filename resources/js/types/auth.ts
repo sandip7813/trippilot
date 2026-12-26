@@ -6,6 +6,7 @@ export type User = {
     email: string;
     mobile_country_code: string | null;
     mobile_number: string | null;
+    bio: string | null;
     role: 'user' | 'admin' | 'super_admin';
     avatar: string | null;
     email_verified_at: string | null;

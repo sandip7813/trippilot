@@ -16,6 +16,8 @@ import {
     Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
+import DashboardJoinRequests from '@/components/DashboardJoinRequests.vue';
+import type { JoinRequestTrip } from '@/components/DashboardJoinRequests.vue';
 import { Button } from '@/components/ui/button';
 import { formatDisplayDateRange, formatRelativeTime } from '@/lib/dates';
 import { dashboard } from '@/routes';
@@ -37,6 +39,7 @@ const props = defineProps<{
         upcoming: string | null;
         invited: number;
     };
+    joinRequestTrips: JoinRequestTrip[];
     phaseCounts: TripPhaseCounts;
     nextTrip: Trip | null;
     recentTrips: Trip[];
@@ -298,6 +301,11 @@ function initials(name: string | null | undefined): string {
                 </Button>
             </div>
         </header>
+
+        <DashboardJoinRequests
+            v-if="joinRequestTrips.length > 0"
+            :trips="joinRequestTrips"
+        />
 
         <!-- KPI strip -->
         <section class="grid grid-cols-2 gap-4 lg:grid-cols-4">

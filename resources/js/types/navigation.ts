@@ -13,4 +13,6 @@ export type NavItem = {
     isActive?: boolean;
     /** Number of upcoming trips behind the link; hidden when zero. */
     upcomingCount?: number;
+    /** Number of things waiting for the user's answer; also a dot on the collapsed sidebar, hidden when zero. */
+    waitingCount?: number;
 };

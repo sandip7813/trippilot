@@ -12,7 +12,7 @@ use RuntimeException;
 class SubmitTripJoinRequest
 {
     /**
-     * @param  array{travelers_count: int, phone: string, message?: string|null}  $data
+     * @param  array{travelers_count: int, mobile_country_code?: string|null, mobile_number?: string|null, message?: string|null}  $data
      */
     public function __invoke(Trip $trip, User $user, array $data): TripJoinRequest
     {
@@ -38,7 +38,9 @@ class SubmitTripJoinRequest
             'trip_id' => (string) $trip->id,
             'user_id' => $user->id,
             'travelers_count' => $data['travelers_count'],
-            'phone' => $data['phone'],
+            'phone' => filled($data['mobile_number'] ?? null)
+                ? "{$data['mobile_country_code']} {$data['mobile_number']}"
+                : null,
             'message' => $data['message'] ?? null,
             'status' => TripJoinRequestStatus::Pending,
         ]);

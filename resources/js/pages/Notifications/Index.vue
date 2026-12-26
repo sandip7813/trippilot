@@ -6,6 +6,7 @@ import {
     CheckCheck,
     ChevronRight,
     Coins,
+    Star,
     UserPlus,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -24,7 +25,7 @@ import type { Paginated } from '@/types/admin';
 
 type AppNotification = {
     id: string;
-    kind: 'reminder' | 'shared' | 'credits';
+    kind: 'reminder' | 'shared' | 'credits' | 'review';
     title: string;
     message: string;
     url: string | null;
@@ -78,6 +79,7 @@ const kindMeta = {
     reminder: { icon: CalendarClock, label: 'Reminder' },
     shared: { icon: UserPlus, label: 'Shared trip' },
     credits: { icon: Coins, label: 'Credits' },
+    review: { icon: Star, label: 'Review' },
 };
 
 const tabs = computed(() => [
@@ -240,7 +242,11 @@ defineOptions({
                                 as="button"
                                 class="inline-flex items-center gap-0.5 text-xs font-medium text-primary hover:underline"
                             >
-                                View trip
+                                {{
+                                    notification.kind === 'review'
+                                        ? 'View'
+                                        : 'View trip'
+                                }}
                                 <ChevronRight class="size-3.5" />
                             </Link>
                             <Link

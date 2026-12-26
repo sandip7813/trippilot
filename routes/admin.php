@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\Super\SettingsController;
 use App\Http\Controllers\Admin\Super\UserCreditController;
 use App\Http\Controllers\Admin\TripController as AdminTripController;
 use App\Http\Controllers\Admin\TripReportController;
+use App\Http\Controllers\Admin\TripReviewReportController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,6 +32,10 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('trip-reports', [TripReportController::class, 'index'])->name('trip-reports.index');
     Route::post('trip-reports/{report}/takedown', [TripReportController::class, 'takedown'])->name('trip-reports.takedown');
     Route::post('trip-reports/{report}/dismiss', [TripReportController::class, 'dismiss'])->name('trip-reports.dismiss');
+
+    Route::get('review-reports', [TripReviewReportController::class, 'index'])->name('review-reports.index');
+    Route::post('review-reports/{review}/hide', [TripReviewReportController::class, 'hide'])->name('review-reports.hide');
+    Route::post('review-reports/{review}/keep', [TripReviewReportController::class, 'keep'])->name('review-reports.keep');
 
     Route::resource('knowledge', KnowledgeDocumentController::class)
         ->except(['show']);

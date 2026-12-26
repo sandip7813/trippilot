@@ -48,6 +48,7 @@ createInertiaApp({
             case name === 'Contact':
             case name.startsWith('OpenTrips/'):
             case name.startsWith('SharedTrips/'):
+            case name.startsWith('Travelers/'):
             case name.startsWith('legal/'):
                 // Public pages, reachable by guests: they build their own
                 // header instead of the authenticated AppLayout (sidebar,

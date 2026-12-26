@@ -12,6 +12,7 @@ import {
 import EmptyState from '@/components/EmptyState.vue';
 import PublicFooter from '@/components/PublicFooter.vue';
 import PublicHeader from '@/components/PublicHeader.vue';
+import TravelerRatingBadge from '@/components/TravelerRatingBadge.vue';
 import TripPager from '@/components/TripPager.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ import {
     show as openTripShow,
 } from '@/routes/open-trips';
 import type { Paginated } from '@/types/admin';
+import type { TravelerRating } from '@/types/review';
 
 type OpenTripSummary = {
     id: string;
@@ -33,7 +35,11 @@ type OpenTripSummary = {
     cover_image_thumb_url: string | null;
     is_past: boolean;
     is_joinable: boolean;
-    organizer: { name: string; avatar: string | null } | null;
+    organizer: {
+        name: string;
+        avatar: string | null;
+        rating: TravelerRating | null;
+    } | null;
     group: {
         category: string | null;
         seats_left: number | null;
@@ -169,6 +175,9 @@ defineProps<{
                                     <span class="truncate">
                                         By {{ trip.organizer.name }}
                                     </span>
+                                    <TravelerRatingBadge
+                                        :rating="trip.organizer.rating"
+                                    />
                                 </span>
                                 <span
                                     v-if="trip.group.max_group_size"

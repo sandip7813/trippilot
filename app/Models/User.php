@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $mobile_number
  * @property string|null $avatar_path
  * @property-read string|null $avatar
+ * @property string|null $bio
  * @property UserRole $role
  * @property int $credit_balance
  * @property Carbon|null $email_verified_at
@@ -38,7 +39,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['first_name', 'last_name', 'email', 'mobile_country_code', 'mobile_number', 'password', 'role', 'travel_preferences'])]
+#[Fillable(['first_name', 'last_name', 'email', 'mobile_country_code', 'mobile_number', 'bio', 'password', 'role', 'travel_preferences'])]
 #[Hidden(['avatar_path', 'password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -75,7 +76,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Remove the stored profile picture when the user is deleted.
+     * Remove the stored profile picture and the reviews about the user when
+     * they are deleted. Reviews they wrote stay, without their name.
      */
     protected static function booted(): void
     {
@@ -83,6 +85,8 @@ class User extends Authenticatable
             if (filled($user->avatar_path)) {
                 Storage::disk('public')->delete($user->avatar_path);
             }
+
+            TripReview::query()->where('reviewee_id', $user->id)->delete();
         });
     }
 
@@ -112,6 +116,14 @@ class User extends Authenticatable
     public function creditOrders(): HasMany
     {
         return $this->hasMany(CreditOrder::class);
+    }
+
+    /**
+     * Publishing an open trip makes the organizer's profile public.
+     */
+    public function hasPublicProfile(): bool
+    {
+        return Trip::query()->forUser($this->id)->published()->exists();
     }
 
     public function isAdmin(): bool

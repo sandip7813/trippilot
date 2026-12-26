@@ -21,6 +21,7 @@ test('profile information can be updated', function () {
             'first_name' => 'Test',
             'last_name' => 'User',
             'email' => 'test@example.com',
+            'bio' => 'Loves the hills.',
             'home_city' => [
                 'label' => 'Bangalore, India',
                 'lat' => 12.9716,
@@ -37,6 +38,7 @@ test('profile information can be updated', function () {
     $user->refresh();
 
     expect($user->name)->toBe('Test User');
+    expect($user->bio)->toBe('Loves the hills.');
     expect($user->email)->toBe('test@example.com');
     expect($user->email_verified_at)->toBeNull();
     expect($user->travel_preferences['home_city'])->toMatchArray([

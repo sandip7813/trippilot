@@ -40,6 +40,8 @@ use MongoDB\Laravel\Eloquent\Model;
  * @property int $travelers
  * @property TripStatus $status
  * @property bool $is_favorite
+ * @property list<int>|null $past_member_ids
+ * @property Carbon|null $review_invites_sent_at
  * @property string|null $notes
  * @property string|null $cover_image_path
  * @property string|null $cover_image_thumb_path
@@ -135,6 +137,8 @@ class Trip extends Model
         'share_token',
         'closed_at',
         'open_trip',
+        'past_member_ids',
+        'review_invites_sent_at',
     ];
 
     /**
@@ -176,6 +180,7 @@ class Trip extends Model
             'visibility' => TripVisibility::class,
             'published_at' => 'datetime',
             'closed_at' => 'datetime',
+            'review_invites_sent_at' => 'datetime',
             'expense_sheet_visibility' => ExpenseSheetVisibility::class,
         ];
     }
@@ -494,6 +499,64 @@ class Trip extends Model
     public function isMember(User $user): bool
     {
         return $this->collaboratorRole($user) === TripCollaboratorRole::Member;
+    }
+
+    /**
+     * Members who joined the open trip, including any removed after it ended,
+     * so an organizer can't dodge a review by removing its author.
+     *
+     * @return list<int>
+     */
+    public function travelerIds(): array
+    {
+        return collect($this->collaboratorEntries())
+            ->where('status', 'accepted')
+            ->where('role', TripCollaboratorRole::Member->value)
+            ->pluck('user_id')
+            ->filter()
+            ->merge(self::coerceStructuredArray($this->getAttribute('past_member_ids')) ?? [])
+            ->map(fn (mixed $id): int => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Reviews open the day after the trip ends and stay open, even if its
+     * dates change later. Trips closed before they started never happened.
+     */
+    public function reviewsAreOpen(): bool
+    {
+        if ($this->review_invites_sent_at !== null) {
+            return true;
+        }
+
+        $wasCancelled = $this->closed_at !== null
+            && $this->start_date !== null
+            && $this->closed_at->lessThan($this->start_date);
+
+        return $this->phase() === TripPhase::Past && ! $wasCancelled;
+    }
+
+    /**
+     * Members and the organizer review each other; members don't review
+     * other members.
+     *
+     * @return list<int>
+     */
+    public function revieweeIdsFor(User $reviewer): array
+    {
+        if (! $this->reviewsAreOpen()) {
+            return [];
+        }
+
+        $travelerIds = $this->travelerIds();
+
+        if ($this->isOwnedBy($reviewer)) {
+            return $travelerIds;
+        }
+
+        return in_array($reviewer->id, $travelerIds, true) ? [(int) $this->user_id] : [];
     }
 
     public function isPublic(): bool
@@ -1066,6 +1129,7 @@ class Trip extends Model
             'user_id' => $this->user_id,
             'is_owner' => $isOwner,
             'is_member' => $isMember,
+            'can_review' => $viewer !== null && $this->revieweeIdsFor($viewer) !== [],
             'visibility' => $isOwner ? ($this->visibility?->value ?? 'private') : null,
             'published_at' => $isOwner ? $this->published_at?->toIso8601String() : null,
             'expense_sheet_visibility' => $isOwner ? $this->expenseSheetVisibility()->value : null,

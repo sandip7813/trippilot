@@ -7,6 +7,7 @@ use App\Models\ContentPage;
 use App\Models\User;
 use App\Services\Credits\AiCreditCharger;
 use App\Services\Credits\CreditCosts;
+use App\Services\Trips\PendingJoinRequests;
 use App\Services\Trips\UpcomingTripCounts;
 use App\Support\PageMeta;
 use Illuminate\Http\Request;
@@ -28,6 +29,7 @@ class HandleInertiaRequests extends Middleware
         private AiCreditCharger $creditCharger,
         private CreditCosts $creditCosts,
         private UpcomingTripCounts $upcomingTripCounts,
+        private PendingJoinRequests $pendingJoinRequests,
     ) {}
 
     /**
@@ -81,6 +83,9 @@ class HandleInertiaRequests extends Middleware
             'upcomingTripCounts' => fn (): ?array => $request->user() !== null
                 ? $this->upcomingTripCounts->forUser($request->user())
                 : null,
+            'pendingJoinRequestCount' => fn (): int => $request->user() !== null
+                ? $this->pendingJoinRequests->countFor($request->user())
+                : 0,
             'footerPages' => fn (): array => ContentPage::footerLinks(),
         ];
     }

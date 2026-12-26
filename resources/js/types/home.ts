@@ -1,3 +1,5 @@
+import type { TravelerRating } from '@/types/review';
+
 export type HomeStats = {
     open_trips: number;
     destinations: number;
@@ -16,7 +18,11 @@ export type HomeOpenTrip = {
     cover_image_thumb_url: string | null;
     is_past: boolean;
     is_joinable: boolean;
-    organizer: { name: string; avatar: string | null } | null;
+    organizer: {
+        name: string;
+        avatar: string | null;
+        rating: TravelerRating | null;
+    } | null;
     group: {
         category: string | null;
         difficulty: string | null;

@@ -144,6 +144,7 @@ export type Trip = {
     user_id: number;
     is_owner: boolean;
     is_member?: boolean;
+    can_review?: boolean;
     collaborator_role: TripCollaboratorRole | null;
     collaborators: TripCollaborator[];
     owner: { name: string | null; email: string | null } | null;

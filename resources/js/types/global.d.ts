@@ -24,7 +24,7 @@ declare module '@inertiajs/core' {
                 unread: number;
                 recent: {
                     id: string;
-                    kind: 'reminder' | 'shared' | 'credits';
+                    kind: 'reminder' | 'shared' | 'credits' | 'review';
                     title: string;
                     message: string;
                     url: string | null;
@@ -46,6 +46,7 @@ declare module '@inertiajs/core' {
                 road_trips: number;
                 group_tours: number;
             } | null;
+            pendingJoinRequestCount: number;
             footerPages: FooterPageLink[];
             [key: string]: unknown;
         };

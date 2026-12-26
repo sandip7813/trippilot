@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\TripPhase;
 use App\Models\Trip;
+use App\Services\Trips\PendingJoinRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -11,7 +12,7 @@ use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, PendingJoinRequests $pendingJoinRequests): Response
     {
         $userId = $request->user()->id;
 
@@ -56,6 +57,7 @@ class DashboardController extends Controller
                 'upcoming' => $nextTrip?->start_date?->toDateString(),
                 'invited' => $invitedTripCount,
             ],
+            'joinRequestTrips' => $pendingJoinRequests->summary($request->user()),
             'phaseCounts' => $phaseCounts,
             'nextTrip' => $nextTrip?->toFrontend(),
             'recentTrips' => $recentTrips,

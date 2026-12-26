@@ -52,6 +52,7 @@ import TripCoverRegenerateButton from '@/components/TripCoverRegenerateButton.vu
 import TripCoverUploadButton from '@/components/TripCoverUploadButton.vue';
 import TripDownloadMenu from '@/components/TripDownloadMenu.vue';
 import TripReopenButton from '@/components/TripReopenButton.vue';
+import TripReviewPrompt from '@/components/TripReviewPrompt.vue';
 import TripShareLinkPanel from '@/components/TripShareLinkPanel.vue';
 import TripWeatherCard from '@/components/TripWeatherCard.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -392,6 +393,7 @@ onUnmounted(() => {
 
     <div class="flex flex-1 flex-col gap-5 p-4 md:p-6">
         <TripClosedNotice v-if="trip.is_closed" :trip="trip" />
+        <TripReviewPrompt v-if="trip.can_review" :trip-id="trip.id" />
 
         <div
             v-if="trip.is_owner && trip.visibility === 'public'"
