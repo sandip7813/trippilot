@@ -31,6 +31,7 @@ use App\Services\Transport\TripPublicTransportService;
 use App\Services\Trips\OpenTripPresenter;
 use App\Services\Trips\TripAiContextBuilder;
 use App\Services\Trips\TripCoverImageService;
+use App\Services\Trips\TripPackingList;
 use App\Services\Weather\TripWeatherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -247,6 +248,7 @@ class TripController extends Controller
 
         return Inertia::render('Trips/Show', [
             'trip' => $trip->toFrontend(),
+            'packing' => fn (): ?array => $trip->isViewableBy(request()->user()) ? app(TripPackingList::class)->items($trip, request()->user()) : null,
             'aiConfigured' => filled(config('integrations.ai.drivers.gemini.api_key')),
             'ragCoverage' => $tripAiContext->ragCoverage($trip),
             'weather' => Inertia::defer(fn () => $tripWeather->forTrip($trip), 'trip-extras'),

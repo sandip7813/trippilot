@@ -151,6 +151,14 @@ class TripPolicy
     }
 
     /**
+     * Everyone on the trip keeps their own packing checklist.
+     */
+    public function managePacking(User $user, Trip $trip): bool
+    {
+        return ! $trip->isClosed() && $trip->isViewableBy($user);
+    }
+
+    /**
      * Anyone who can see the trip may copy it into their own account, closed
      * trips included. TripCopyAccess limits what the copy contains.
      */

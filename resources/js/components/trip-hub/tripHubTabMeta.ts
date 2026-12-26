@@ -1,4 +1,5 @@
 import {
+    Backpack,
     BedDouble,
     Bus,
     CalendarDays,
@@ -55,6 +56,14 @@ const tabMeta: Record<string, TripHubTabMeta> = {
         glow: 'shadow-violet-500/30',
         wash: 'from-violet-500/15 via-fuchsia-500/5 to-transparent',
         description: 'A day-by-day plan for everything you want to do.',
+    },
+    packing: {
+        icon: Backpack,
+        gradient: 'from-lime-500 to-emerald-500',
+        tint: 'text-lime-600 dark:text-lime-400',
+        glow: 'shadow-lime-500/30',
+        wash: 'from-lime-500/15 via-emerald-500/5 to-transparent',
+        description: 'Tick things off as they go in your bag.',
     },
     weather: {
         icon: CloudSun,

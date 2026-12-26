@@ -24,6 +24,7 @@ import TripHubExpenses from '@/components/trip-hub/TripHubExpenses.vue';
 import TripHubHotels from '@/components/trip-hub/TripHubHotels.vue';
 import TripHubItinerarySection from '@/components/trip-hub/TripHubItinerarySection.vue';
 import TripHubOpenTripSection from '@/components/trip-hub/TripHubOpenTripSection.vue';
+import TripHubPackingList from '@/components/trip-hub/TripHubPackingList.vue';
 import TripHubPanelHeader from '@/components/trip-hub/TripHubPanelHeader.vue';
 import TripHubPracticalSection from '@/components/trip-hub/TripHubPracticalSection.vue';
 import TripHubPublicTransport from '@/components/trip-hub/TripHubPublicTransport.vue';
@@ -40,6 +41,7 @@ import TripCopyButton from '@/components/TripCopyButton.vue';
 import TripCoverPlaceholder from '@/components/TripCoverPlaceholder.vue';
 import TripCoverRegenerateButton from '@/components/TripCoverRegenerateButton.vue';
 import TripCoverUploadButton from '@/components/TripCoverUploadButton.vue';
+import TripDownloadMenu from '@/components/TripDownloadMenu.vue';
 import TripReopenButton from '@/components/TripReopenButton.vue';
 import TripShareLinkPanel from '@/components/TripShareLinkPanel.vue';
 import TripWeatherCard from '@/components/TripWeatherCard.vue';
@@ -75,7 +77,12 @@ import type { TripHotels } from '@/types/hotel';
 import type { TripTrainTimings } from '@/types/train';
 import type { TripAirports, TripPublicTransport } from '@/types/transport';
 import { locationHasCoordinates, locationRouteLabel } from '@/types/trip';
-import type { RagCoverage, Trip, TripCollaborator } from '@/types/trip';
+import type {
+    RagCoverage,
+    Trip,
+    PackingItem,
+    TripCollaborator,
+} from '@/types/trip';
 import type { TripWeather } from '@/types/weather';
 
 const props = defineProps<{
@@ -90,6 +97,8 @@ const props = defineProps<{
     airports?: TripAirports | null;
     publicTransport?: TripPublicTransport | null;
     expenses?: TripExpenses | null;
+    /** Null for admins looking at someone else's trip. */
+    packing: PackingItem[] | null;
 }>();
 
 defineOptions({
@@ -131,10 +140,7 @@ const hasBudgetBreakdown = computed(() => {
 });
 
 const hasExtras = computed(
-    () =>
-        Boolean(props.trip.notes) ||
-        (props.trip.itinerary?.packing_list?.length ?? 0) > 0 ||
-        hasBudgetBreakdown.value,
+    () => Boolean(props.trip.notes) || hasBudgetBreakdown.value,
 );
 
 const showTrainTimings = computed(
@@ -153,9 +159,16 @@ const isPublishedOpenTrip = computed(
 
 const activeTab = ref('overview');
 
+const unpackedCount = computed(
+    () => props.packing?.filter((item) => !item.is_packed).length ?? 0,
+);
+
 const detailTabs = computed<TripHubTab[]>(() => [
     { id: 'overview', label: 'Overview' },
     { id: 'itinerary', label: 'Itinerary' },
+    ...(props.packing !== null
+        ? [{ id: 'packing', label: 'Packing', count: unpackedCount.value }]
+        : []),
     { id: 'weather', label: 'Weather' },
     ...(isPublishedOpenTrip.value
         ? [{ id: 'open-trip', label: 'Open trip' }]
@@ -477,6 +490,10 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                         :button-class="tripActionColors.copy"
                         variant="outline"
                     />
+                    <TripDownloadMenu
+                        :trip-id="trip.id"
+                        :button-class="tripActionColors.download"
+                    />
                     <TripCloseButton
                         v-if="trip.is_owner && !trip.is_closed"
                         :trip="trip"
@@ -595,6 +612,10 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                 :is-own-trip="trip.is_owner"
                 :button-class="tripActionColors.copy"
                 variant="outline"
+            />
+            <TripDownloadMenu
+                :trip-id="trip.id"
+                :button-class="tripActionColors.download"
             />
             <TripCloseButton
                 v-if="trip.is_owner && !trip.is_closed"
@@ -997,6 +1018,17 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                 v-if="publicTransport !== null"
                 :trip-id="trip.id"
                 :public-transport="publicTransport"
+            />
+        </div>
+
+        <div v-if="activeTab === 'packing'" class="trip-hub-panel space-y-6">
+            <TripHubPanelHeader tab-id="packing" title="Packing" />
+
+            <TripHubPackingList
+                v-if="packing !== null"
+                :trip-id="trip.id"
+                :items="packing"
+                :read-only="trip.is_closed"
             />
         </div>
 

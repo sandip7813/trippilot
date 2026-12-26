@@ -116,6 +116,14 @@ export type TripItinerary = {
 };
 
 /** The part of an itinerary that guests may see: no budget breakdown. */
+/** One line of the logged-in traveler's own packing checklist. */
+export type PackingItem = {
+    id: string;
+    label: string;
+    is_packed: boolean;
+    is_custom: boolean;
+};
+
 export type PublicItinerary = {
     days: Array<{
         day: number;

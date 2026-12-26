@@ -8,6 +8,7 @@ use App\Exceptions\RoadTripException;
 use App\Models\Trip;
 use App\Models\User;
 use App\Services\RoadTrips\RoadTripRouteService;
+use App\Services\Trips\TripPackingList;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -24,6 +25,7 @@ class CopyTrip
     public function __construct(
         private readonly SyncTripCoverImage $syncTripCoverImage,
         private readonly RoadTripRouteService $routeService,
+        private readonly TripPackingList $packingList,
     ) {}
 
     /**
@@ -55,6 +57,8 @@ class CopyTrip
             'itinerary' => $itinerary,
             ...($source->isRoadTrip() ? $this->roadTripAttributes($source, $access) : []),
         ]);
+
+        $this->packingList->copy($source, $copy, $user);
 
         ($this->syncTripCoverImage)($copy, onlyIfMissing: true);
 

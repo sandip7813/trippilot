@@ -187,6 +187,7 @@ class Trip extends Model
             TripExpenseEntry::withTrashed()->where('trip_id', (string) $trip->id)->forceDelete();
             TripExpenseActivity::query()->where('trip_id', (string) $trip->id)->delete();
             TripExpenseSheet::query()->where('trip_id', (string) $trip->id)->delete();
+            TripPackingChecklist::query()->where('trip_id', (string) $trip->id)->delete();
         });
     }
 
@@ -662,7 +663,7 @@ class Trip extends Model
     {
         $itinerary = $this->itineraryForFrontend();
 
-        if ($itinerary['days'] === [] && $itinerary['summary'] === '') {
+        if ($itinerary['days'] === [] && $itinerary['summary'] === '' && $itinerary['packing_list'] === []) {
             return null;
         }
 
@@ -700,6 +701,31 @@ class Trip extends Model
     public function sharesItineraryWithMembers(): bool
     {
         return (bool) ($this->openTripDetails()['share_itinerary_with_members'] ?? true);
+    }
+
+    /**
+     * Members of an open trip only see the plan when the owner shares it.
+     */
+    public function showsItineraryTo(User $user): bool
+    {
+        return ! $this->isMember($user) || $this->sharesItineraryWithMembers();
+    }
+
+    /**
+     * The date of a planned day: its own when it has one, otherwise counted
+     * from the start of the trip.
+     *
+     * @param  array<string, mixed>  $day
+     */
+    public function itineraryDayDate(array $day, int $index): ?CarbonInterface
+    {
+        $date = (string) ($day['date'] ?? '');
+
+        if (Carbon::hasFormat($date, 'Y-m-d')) {
+            return Carbon::parse($date)->startOfDay();
+        }
+
+        return $this->start_date?->copy()->startOfDay()->addDays(max(0, (int) ($day['day'] ?? $index + 1) - 1));
     }
 
     public function memberNamesVisible(): bool

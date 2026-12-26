@@ -22,8 +22,10 @@ use App\Http\Controllers\TripController;
 use App\Http\Controllers\TripCopyController;
 use App\Http\Controllers\TripExpenseController;
 use App\Http\Controllers\TripInquiryController;
+use App\Http\Controllers\TripItineraryExportController;
 use App\Http\Controllers\TripJoinRequestController;
 use App\Http\Controllers\TripMembershipController;
+use App\Http\Controllers\TripPackingController;
 use App\Http\Controllers\TripReportController;
 use App\Http\Controllers\TripShareLinkController;
 use Illuminate\Support\Facades\Route;
@@ -121,6 +123,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('trips/{trip}/close', [TripClosureController::class, 'close'])->name('trips.close');
     Route::post('trips/{trip}/reopen', [TripClosureController::class, 'reopen'])->name('trips.reopen');
+
+    Route::get('trips/{trip}/itinerary/pdf', [TripItineraryExportController::class, 'pdf'])
+        ->middleware('throttle:20,1')
+        ->name('trips.itinerary.pdf');
+    Route::get('trips/{trip}/itinerary/calendar', [TripItineraryExportController::class, 'calendar'])
+        ->middleware('throttle:20,1')
+        ->name('trips.itinerary.calendar');
+
+    Route::prefix('trips/{trip}/packing')->name('trips.packing.')->controller(TripPackingController::class)->group(function () {
+        Route::post('/', 'store')->middleware('throttle:60,1')->name('store');
+        Route::patch('{item}', 'update')->middleware('throttle:240,1')->name('update');
+        Route::delete('{item}', 'destroy')->middleware('throttle:60,1')->name('destroy');
+    });
 
     Route::post('trips/{trip}/copy', [TripCopyController::class, 'store'])
         ->middleware('throttle:10,1')

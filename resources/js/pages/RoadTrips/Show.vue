@@ -39,6 +39,7 @@ import InputError from '@/components/InputError.vue';
 import TripChatPanel from '@/components/trip-hub/TripChatPanel.vue';
 import TripHubExpenses from '@/components/trip-hub/TripHubExpenses.vue';
 import TripHubHotels from '@/components/trip-hub/TripHubHotels.vue';
+import TripHubPackingList from '@/components/trip-hub/TripHubPackingList.vue';
 import TripHubPanelHeader from '@/components/trip-hub/TripHubPanelHeader.vue';
 import TripHubTabs from '@/components/trip-hub/TripHubTabs.vue';
 import type { TripHubTab } from '@/components/trip-hub/TripHubTabs.vue';
@@ -49,6 +50,7 @@ import TripCopyButton from '@/components/TripCopyButton.vue';
 import TripCoverPlaceholder from '@/components/TripCoverPlaceholder.vue';
 import TripCoverRegenerateButton from '@/components/TripCoverRegenerateButton.vue';
 import TripCoverUploadButton from '@/components/TripCoverUploadButton.vue';
+import TripDownloadMenu from '@/components/TripDownloadMenu.vue';
 import TripReopenButton from '@/components/TripReopenButton.vue';
 import TripShareLinkPanel from '@/components/TripShareLinkPanel.vue';
 import TripWeatherCard from '@/components/TripWeatherCard.vue';
@@ -96,7 +98,12 @@ import type {
     RoadTripFormOptions,
     RoadTripPlace,
 } from '@/types/roadTrip';
-import type { RagCoverage, TripCollaborator, TripOption } from '@/types/trip';
+import type {
+    RagCoverage,
+    PackingItem,
+    TripCollaborator,
+    TripOption,
+} from '@/types/trip';
 import { locationLabel } from '@/types/trip';
 import type { TripWeather } from '@/types/weather';
 
@@ -115,6 +122,8 @@ const props = defineProps<
         weather?: TripWeather | null;
         hotels?: TripHotels | null;
         expenses?: TripExpenses | null;
+        /** Null for admins looking at someone else's trip. */
+        packing: PackingItem[] | null;
     }
 >();
 
@@ -137,8 +146,15 @@ const focusedAmenityPlaceKey = ref<string | null>(null);
 const copiedAmenityPlaceKey = ref<string | null>(null);
 const activeTab = ref('route');
 
+const unpackedCount = computed(
+    () => props.packing?.filter((item) => !item.is_packed).length ?? 0,
+);
+
 const detailTabs = computed<TripHubTab[]>(() => [
     { id: 'route', label: 'Route & map' },
+    ...(props.packing !== null
+        ? [{ id: 'packing', label: 'Packing', count: unpackedCount.value }]
+        : []),
     { id: 'weather', label: 'Weather' },
     ...(props.hotels !== null ? [{ id: 'hotels', label: 'Hotels' }] : []),
     ...(props.expenses !== null ? [{ id: 'expenses', label: 'Expenses' }] : []),
@@ -538,6 +554,11 @@ onUnmounted(() => {
                         :button-class="tripActionColors.copy"
                         variant="outline"
                         size="sm"
+                    />
+                    <TripDownloadMenu
+                        :trip-id="trip.id"
+                        size="sm"
+                        :button-class="tripActionColors.download"
                     />
                     <TripCloseButton
                         v-if="trip.is_owner && !trip.is_closed"
@@ -1634,6 +1655,20 @@ onUnmounted(() => {
                 v-if="hotels !== null"
                 :trip-id="trip.id"
                 :hotels="hotels"
+            />
+        </div>
+
+        <div
+            v-if="activeTab === 'packing'"
+            class="trip-hub-panel flex flex-col gap-5"
+        >
+            <TripHubPanelHeader tab-id="packing" title="Packing" />
+
+            <TripHubPackingList
+                v-if="packing !== null"
+                :trip-id="trip.id"
+                :items="packing"
+                :read-only="trip.is_closed"
             />
         </div>
 

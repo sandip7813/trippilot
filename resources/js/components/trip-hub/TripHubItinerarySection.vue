@@ -102,7 +102,7 @@ function openGenerateDialog(): void {
 
 const generateWarning = computed((): string =>
     hasItinerary.value
-        ? "This will replace your current day-by-day plan, packing list, and budget with a new AI-generated itinerary. Your existing plan can't be recovered afterward."
+        ? "This will replace your current day-by-day plan, suggested packing list, and budget with a new AI-generated itinerary. Your existing plan can't be recovered afterward. Packing items you added yourself are kept."
         : 'TripPilot will use AI to build a day-by-day plan, packing list, and budget estimate for this trip based on your trip details.',
 );
 

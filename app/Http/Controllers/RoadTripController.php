@@ -28,6 +28,7 @@ use App\Services\RoadTrips\RoadTripBreakSuggestionService;
 use App\Services\RoadTrips\RoadTripRouteService;
 use App\Services\Trips\TripAiContextBuilder;
 use App\Services\Trips\TripCoverImageService;
+use App\Services\Trips\TripPackingList;
 use App\Services\Weather\TripWeatherService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -136,6 +137,7 @@ class RoadTripController extends Controller
 
         return Inertia::render('RoadTrips/Show', [
             'trip' => $road_trip->toFrontend(),
+            'packing' => fn (): ?array => $road_trip->isViewableBy(request()->user()) ? app(TripPackingList::class)->items($road_trip, request()->user()) : null,
             ...$this->formOptions(),
             'mapsConfigured' => filled(config('integrations.maps.drivers.geoapify.api_key')),
             'aiConfigured' => filled(config('integrations.ai.drivers.gemini.api_key')),

@@ -12,8 +12,6 @@ const props = defineProps<{
 
 const page = usePage();
 
-const packingList = computed(() => props.trip.itinerary?.packing_list ?? []);
-
 const appCurrency = computed(
     () => (page.props.currency as { code?: string } | undefined)?.code ?? 'INR',
 );
@@ -48,24 +46,6 @@ const hasBudgetBreakdown = computed(() => {
                 >
                     {{ trip.notes }}
                 </p>
-            </CardContent>
-        </Card>
-
-        <Card v-if="packingList.length" class="card-vibrant overflow-hidden">
-            <div class="h-1 bg-gradient-to-r from-teal-500 to-emerald-500" />
-            <CardHeader class="pb-2">
-                <CardTitle class="text-base font-semibold"
-                    >Packing list</CardTitle
-                >
-            </CardHeader>
-            <CardContent>
-                <ul
-                    class="list-inside list-disc space-y-1 text-sm text-muted-foreground"
-                >
-                    <li v-for="item in packingList" :key="item">
-                        {{ item }}
-                    </li>
-                </ul>
             </CardContent>
         </Card>
 
