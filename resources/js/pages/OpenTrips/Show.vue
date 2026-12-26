@@ -25,6 +25,7 @@ import PublicFooter from '@/components/PublicFooter.vue';
 import PublicHeader from '@/components/PublicHeader.vue';
 import PublicTripItinerary from '@/components/PublicTripItinerary.vue';
 import TripHubRouteStopsList from '@/components/trip-hub/TripHubRouteStopsList.vue';
+import TripCopyButton from '@/components/TripCopyButton.vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,7 +45,9 @@ import UserAvatar from '@/components/UserAvatar.vue';
 import { shortCityLabel } from '@/composables/useTripRouteStops';
 import { formatDisplayDate, formatDisplayDateRange } from '@/lib/dates';
 import { login } from '@/routes';
+import { copy as startCopy } from '@/routes/open-trips';
 import {
+    copy as storeCopy,
     edit as editTrip,
     report as reportTrip,
     show as showTrip,
@@ -120,6 +123,7 @@ const { trip, isOwner, isMember, myJoinRequest } = defineProps<{
 
 const page = usePage();
 const isAuthenticated = () => Boolean(page.props.auth?.user);
+const wantsToCopy = page.url.includes('copy=1');
 
 const reportDialogOpen = ref(false);
 
@@ -452,6 +456,16 @@ const canShowRouteMap = computed(() => trip.route.map_points.length > 0);
                                         Contact organizer
                                     </Button>
                                 </template>
+                                <TripCopyButton
+                                    :action="storeCopy(trip.id)"
+                                    :guest-href="startCopy(trip.id).url"
+                                    :title="trip.title"
+                                    :start-date="trip.start_date"
+                                    :is-own-trip="isOwner"
+                                    :open-initially="wantsToCopy"
+                                    variant="outline"
+                                    button-class="w-full"
+                                />
                             </div>
                         </div>
                     </Card>

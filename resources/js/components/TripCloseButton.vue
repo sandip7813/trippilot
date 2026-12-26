@@ -15,6 +15,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { tripActionColors } from '@/lib/tripActionColors';
 import { close as closeTrip } from '@/routes/trips';
 import type { Trip } from '@/types/trip';
 
@@ -29,7 +30,11 @@ const open = ref(false);
 <template>
     <Dialog v-model:open="open">
         <DialogTrigger as-child>
-            <Button variant="outline" :size="size">
+            <Button
+                variant="outline"
+                :size="size"
+                :class="tripActionColors.close"
+            >
                 <Lock class="mr-1.5 size-4" />
                 Close trip
             </Button>

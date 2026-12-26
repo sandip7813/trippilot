@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Form } from '@inertiajs/vue3';
 import { LockOpen } from '@lucide/vue';
+import type { HTMLAttributes } from 'vue';
 import { toast } from 'vue-sonner';
 import { Button } from '@/components/ui/button';
 import type { ButtonVariants } from '@/components/ui/button';
@@ -11,6 +12,7 @@ defineProps<{
     tripId: string;
     size?: ButtonVariants['size'];
     variant?: ButtonVariants['variant'];
+    buttonClass?: HTMLAttributes['class'];
 }>();
 
 function showReason(errors: Record<string, string>): void {
@@ -29,6 +31,7 @@ function showReason(errors: Record<string, string>): void {
             type="submit"
             :size="size"
             :variant="variant"
+            :class="buttonClass"
             :disabled="processing"
         >
             <Spinner v-if="processing" class="mr-1.5" />

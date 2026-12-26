@@ -6,13 +6,14 @@ import PublicFooter from '@/components/PublicFooter.vue';
 import PublicHeader from '@/components/PublicHeader.vue';
 import PublicTripItinerary from '@/components/PublicTripItinerary.vue';
 import TripHubRouteStopsList from '@/components/trip-hub/TripHubRouteStopsList.vue';
+import TripCopyButton from '@/components/TripCopyButton.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { formatDisplayDateRange } from '@/lib/dates';
-import { register } from '@/routes';
 import { show as showOpenTrip } from '@/routes/open-trips';
-import { create as createTrip } from '@/routes/trips';
+import { copy as startCopy } from '@/routes/shared-trips';
+import { store as storeCopy } from '@/routes/shared-trips/copy';
 import {
     breakKindLabel,
     formatDrivingDistance,
@@ -29,6 +30,7 @@ const TripRouteMap = defineAsyncComponent({
 });
 
 const props = defineProps<{
+    token: string;
     trip: {
         title: string;
         type_label: string;
@@ -52,7 +54,7 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
-const isAuthenticated = computed(() => Boolean(page.props.auth?.user));
+const wantsToCopy = page.url.includes('copy=1');
 const hasDates = computed(
     () => props.trip.start_date !== null || props.trip.end_date !== null,
 );
@@ -123,6 +125,15 @@ const hasDates = computed(
                     {{ formatDrivingDuration(trip.drive.duration_seconds) }}
                     driving
                 </span>
+                <TripCopyButton
+                    :action="storeCopy(token)"
+                    :guest-href="startCopy(token).url"
+                    :title="trip.title"
+                    :start-date="trip.start_date"
+                    :open-initially="wantsToCopy"
+                    size="sm"
+                    button-class="sm:ml-auto"
+                />
             </div>
 
             <Card v-if="trip.open_trip_id" class="card-vibrant overflow-hidden">
@@ -196,16 +207,18 @@ const hasDates = computed(
                 class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border bg-card/70 p-5"
             >
                 <div>
-                    <p class="font-semibold">Planning a trip of your own?</p>
+                    <p class="font-semibold">Like this plan?</p>
                     <p class="text-sm text-muted-foreground">
-                        Build a day-by-day plan and share it the same way.
+                        Copy it to your account, pick your dates and change
+                        anything you want.
                     </p>
                 </div>
-                <Button as-child>
-                    <Link :href="isAuthenticated ? createTrip() : register()">
-                        {{ isAuthenticated ? 'Plan a trip' : 'Sign up' }}
-                    </Link>
-                </Button>
+                <TripCopyButton
+                    :action="storeCopy(token)"
+                    :guest-href="startCopy(token).url"
+                    :title="trip.title"
+                    :start-date="trip.start_date"
+                />
             </div>
         </main>
 

@@ -45,6 +45,7 @@ import type { TripHubTab } from '@/components/trip-hub/TripHubTabs.vue';
 import TripBadge from '@/components/TripBadge.vue';
 import TripCloseButton from '@/components/TripCloseButton.vue';
 import TripClosedNotice from '@/components/TripClosedNotice.vue';
+import TripCopyButton from '@/components/TripCopyButton.vue';
 import TripCoverPlaceholder from '@/components/TripCoverPlaceholder.vue';
 import TripCoverRegenerateButton from '@/components/TripCoverRegenerateButton.vue';
 import TripCoverUploadButton from '@/components/TripCoverUploadButton.vue';
@@ -70,9 +71,10 @@ import { useBuyCreditsPrompt } from '@/composables/useBuyCreditsPrompt';
 import { useCredits } from '@/composables/useCredits';
 import { useTripCoverAutoRefresh } from '@/composables/useTripCoverAutoRefresh';
 import { useTripRouteStops } from '@/composables/useTripRouteStops';
+import { tripActionColors } from '@/lib/tripActionColors';
 import { cn } from '@/lib/utils';
 import { edit, index as roadTripsIndex } from '@/routes/road-trips';
-import { leave as leaveTrip } from '@/routes/trips';
+import { copy as copyTrip, leave as leaveTrip } from '@/routes/trips';
 import { index as inquiriesIndex } from '@/routes/trips/inquiries';
 import { index as joinRequestsIndex } from '@/routes/trips/join-requests';
 import type { TripExpenses } from '@/types/expenses';
@@ -469,20 +471,26 @@ onUnmounted(() => {
                     :exhausted="Boolean(trip.cover_image_exhausted)"
                     variant="secondary"
                     size="icon"
-                    class="size-8 border-border/60 bg-background/90 shadow-sm backdrop-blur-sm"
+                    :class="
+                        cn('size-8 shadow-sm', tripActionColors.anotherPhoto)
+                    "
                 />
                 <TripCoverUploadButton
                     v-if="canEdit"
                     :form-binding="RoadTripController.uploadCover.form(trip.id)"
                     variant="secondary"
                     size="icon"
-                    class="size-8 border-border/60 bg-background/90 shadow-sm backdrop-blur-sm"
+                    :class="
+                        cn('size-8 shadow-sm', tripActionColors.uploadPhoto)
+                    "
                 />
                 <Button
                     type="button"
                     variant="secondary"
                     size="icon"
-                    class="size-8 border-border/60 bg-background/90 shadow-sm backdrop-blur-sm"
+                    :class="
+                        cn('size-8 shadow-sm', tripActionColors.expandPhoto)
+                    "
                     :title="
                         bannerExpanded ? 'Collapse banner' : 'Expand banner'
                     "
@@ -509,16 +517,28 @@ onUnmounted(() => {
                         Road trips
                     </Link>
                 </Button>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <Button
                         v-if="trip.is_owner && !trip.is_closed"
                         variant="outline"
                         size="sm"
+                        :class="tripActionColors.share"
                         @click="shareDialogOpen = true"
                     >
                         <UserPlus class="mr-1.5 size-4" />
                         Share
                     </Button>
+                    <TripCopyButton
+                        v-if="trip.is_owner || trip.collaborator_role"
+                        :action="copyTrip(trip.id)"
+                        :title="trip.title"
+                        :start-date="trip.start_date"
+                        :travelers="trip.travelers"
+                        :is-own-trip="trip.is_owner"
+                        :button-class="tripActionColors.copy"
+                        variant="outline"
+                        size="sm"
+                    />
                     <TripCloseButton
                         v-if="trip.is_owner && !trip.is_closed"
                         :trip="trip"
@@ -527,10 +547,17 @@ onUnmounted(() => {
                     <TripReopenButton
                         v-if="trip.is_owner && trip.is_closed"
                         :trip-id="trip.id"
+                        :button-class="tripActionColors.reopen"
                         variant="outline"
                         size="sm"
                     />
-                    <Button v-if="canEdit" variant="outline" size="sm" as-child>
+                    <Button
+                        v-if="canEdit"
+                        variant="outline"
+                        size="sm"
+                        as-child
+                        :class="tripActionColors.edit"
+                    >
                         <Link :href="edit(trip.id)">
                             <Pencil class="mr-1.5 size-4" />
                             Edit trip

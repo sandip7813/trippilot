@@ -36,6 +36,7 @@ import TripBadge from '@/components/TripBadge.vue';
 import TripBadges from '@/components/TripBadges.vue';
 import TripCloseButton from '@/components/TripCloseButton.vue';
 import TripClosedNotice from '@/components/TripClosedNotice.vue';
+import TripCopyButton from '@/components/TripCopyButton.vue';
 import TripCoverPlaceholder from '@/components/TripCoverPlaceholder.vue';
 import TripCoverRegenerateButton from '@/components/TripCoverRegenerateButton.vue';
 import TripCoverUploadButton from '@/components/TripCoverUploadButton.vue';
@@ -59,8 +60,14 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTripCoverAutoRefresh } from '@/composables/useTripCoverAutoRefresh';
 import { normalizeBudgetBreakdown } from '@/lib/budget';
+import { tripActionColors } from '@/lib/tripActionColors';
 import { cn } from '@/lib/utils';
-import { edit, index as tripsIndex, leave as leaveTrip } from '@/routes/trips';
+import {
+    copy as copyTrip,
+    edit,
+    index as tripsIndex,
+    leave as leaveTrip,
+} from '@/routes/trips';
 import { index as inquiriesIndex } from '@/routes/trips/inquiries';
 import { index as joinRequestsIndex } from '@/routes/trips/join-requests';
 import type { TripExpenses } from '@/types/expenses';
@@ -341,20 +348,26 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                     :exhausted="Boolean(trip.cover_image_exhausted)"
                     variant="secondary"
                     size="icon"
-                    class="size-8 border-border/60 bg-background/85 shadow-sm backdrop-blur-sm"
+                    :class="
+                        cn('size-8 shadow-sm', tripActionColors.anotherPhoto)
+                    "
                 />
                 <TripCoverUploadButton
                     v-if="canEdit"
                     :form-binding="TripController.uploadCover.form(trip.id)"
                     variant="secondary"
                     size="icon"
-                    class="size-8 border-border/60 bg-background/85 shadow-sm backdrop-blur-sm"
+                    :class="
+                        cn('size-8 shadow-sm', tripActionColors.uploadPhoto)
+                    "
                 />
                 <Button
                     type="button"
                     variant="secondary"
                     size="icon"
-                    class="size-8 border-border/60 bg-background/85 shadow-sm backdrop-blur-sm"
+                    :class="
+                        cn('size-8 shadow-sm', tripActionColors.expandPhoto)
+                    "
                     :title="
                         bannerExpanded ? 'Collapse banner' : 'Expand banner'
                     "
@@ -410,7 +423,7 @@ const { waitingForCover } = useTripCoverAutoRefresh();
             :description="locationRouteLabel(trip.origin, trip.destination)"
         >
             <template #actions>
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2 sm:justify-end">
                     <Button variant="outline" as-child>
                         <Link :href="tripsIndex()">
                             <ArrowLeft class="mr-2 size-4" />
@@ -426,7 +439,7 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                                 ? 'Remove from favorites'
                                 : 'Add to favorites'
                         "
-                        :class="trip.is_favorite ? 'text-rose-500' : ''"
+                        :class="tripActionColors.favorite"
                         @click="toggleFavorite"
                     >
                         <Heart
@@ -434,7 +447,12 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                             :class="trip.is_favorite ? 'fill-current' : ''"
                         />
                     </Button>
-                    <Button v-if="canEdit" variant="outline" as-child>
+                    <Button
+                        v-if="canEdit"
+                        variant="outline"
+                        as-child
+                        :class="tripActionColors.edit"
+                    >
                         <Link :href="edit(trip.id)">
                             <Pencil class="mr-2 size-4" />
                             Edit
@@ -443,11 +461,22 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                     <Button
                         v-if="trip.is_owner && !trip.is_closed"
                         variant="outline"
+                        :class="tripActionColors.share"
                         @click="shareDialogOpen = true"
                     >
                         <UserPlus class="mr-2 size-4" />
                         Share
                     </Button>
+                    <TripCopyButton
+                        v-if="trip.is_owner || trip.collaborator_role"
+                        :action="copyTrip(trip.id)"
+                        :title="trip.title"
+                        :start-date="trip.start_date"
+                        :travelers="trip.travelers"
+                        :is-own-trip="trip.is_owner"
+                        :button-class="tripActionColors.copy"
+                        variant="outline"
+                    />
                     <TripCloseButton
                         v-if="trip.is_owner && !trip.is_closed"
                         :trip="trip"
@@ -455,6 +484,7 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                     <TripReopenButton
                         v-if="trip.is_owner && trip.is_closed"
                         :trip-id="trip.id"
+                        :button-class="tripActionColors.reopen"
                         variant="outline"
                     />
                     <Dialog v-if="trip.is_owner">
@@ -512,10 +542,12 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                 :form-binding="TripController.syncCover.form(trip.id)"
                 :has-cover="true"
                 :exhausted="Boolean(trip.cover_image_exhausted)"
+                :class="tripActionColors.anotherPhoto"
             />
             <TripCoverUploadButton
                 v-if="canEdit"
                 :form-binding="TripController.uploadCover.form(trip.id)"
+                :class="tripActionColors.uploadPhoto"
             />
             <Button
                 v-if="canEdit"
@@ -526,7 +558,7 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                         ? 'Remove from favorites'
                         : 'Add to favorites'
                 "
-                :class="trip.is_favorite ? 'text-rose-500' : ''"
+                :class="tripActionColors.favorite"
                 @click="toggleFavorite"
             >
                 <Heart
@@ -534,7 +566,12 @@ const { waitingForCover } = useTripCoverAutoRefresh();
                     :class="trip.is_favorite ? 'fill-current' : ''"
                 />
             </Button>
-            <Button v-if="canEdit" variant="outline" as-child>
+            <Button
+                v-if="canEdit"
+                variant="outline"
+                as-child
+                :class="tripActionColors.edit"
+            >
                 <Link :href="edit(trip.id)">
                     <Pencil class="mr-2 size-4" />
                     Edit
@@ -543,11 +580,22 @@ const { waitingForCover } = useTripCoverAutoRefresh();
             <Button
                 v-if="trip.is_owner && !trip.is_closed"
                 variant="outline"
+                :class="tripActionColors.share"
                 @click="shareDialogOpen = true"
             >
                 <UserPlus class="mr-2 size-4" />
                 Share
             </Button>
+            <TripCopyButton
+                v-if="trip.is_owner || trip.collaborator_role"
+                :action="copyTrip(trip.id)"
+                :title="trip.title"
+                :start-date="trip.start_date"
+                :travelers="trip.travelers"
+                :is-own-trip="trip.is_owner"
+                :button-class="tripActionColors.copy"
+                variant="outline"
+            />
             <TripCloseButton
                 v-if="trip.is_owner && !trip.is_closed"
                 :trip="trip"
@@ -555,6 +603,7 @@ const { waitingForCover } = useTripCoverAutoRefresh();
             <TripReopenButton
                 v-if="trip.is_owner && trip.is_closed"
                 :trip-id="trip.id"
+                :button-class="tripActionColors.reopen"
                 variant="outline"
             />
             <Dialog v-if="trip.is_owner">

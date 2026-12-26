@@ -884,6 +884,18 @@ class Trip extends Model
     }
 
     /**
+     * The trip a view-only share link opens. Links stop working while the
+     * trip is closed.
+     *
+     * @param  Builder<Trip>  $query
+     * @return Builder<Trip>
+     */
+    public function scopeWithShareToken(Builder $query, string $token): Builder
+    {
+        return $query->where('share_token', $token)->whereNull('closed_at');
+    }
+
+    /**
      * @param  Builder<Trip>  $query
      * @return Builder<Trip>
      */

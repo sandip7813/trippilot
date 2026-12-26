@@ -12,15 +12,22 @@ class RegisterResponse implements RegisterResponseContract
     /**
      * Sign the freshly registered user back out and send them to the login
      * page: they must first log in with the one-time password we emailed.
+     * The page they were on their way to is kept for after that login.
      *
      * @param  Request  $request
      */
     public function toResponse($request): RedirectResponse
     {
+        $intendedUrl = $request->session()->get('url.intended');
+
         Auth::guard(config('fortify.guard'))->logout();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+
+        if (is_string($intendedUrl)) {
+            redirect()->setIntendedUrl($intendedUrl);
+        }
 
         return redirect()->route('login')->with(
             'status',

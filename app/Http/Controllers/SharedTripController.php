@@ -18,11 +18,12 @@ class SharedTripController extends Controller
 {
     public function __invoke(string $token, SharedTripPresenter $presenter, SharedTripPageMeta $pageMeta): Response
     {
-        $trip = Trip::query()->where('share_token', $token)->whereNull('closed_at')->firstOrFail();
+        $trip = Trip::query()->withShareToken($token)->firstOrFail();
         $overview = $presenter->overview($trip);
 
         return Inertia::render('SharedTrips/Show', [
             'head' => $pageMeta->build($trip, $overview)->toHead(),
+            'token' => $token,
             'trip' => $overview,
         ]);
     }

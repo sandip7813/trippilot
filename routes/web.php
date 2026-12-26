@@ -19,6 +19,7 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TripClosureController;
 use App\Http\Controllers\TripCollaboratorController;
 use App\Http\Controllers\TripController;
+use App\Http\Controllers\TripCopyController;
 use App\Http\Controllers\TripExpenseController;
 use App\Http\Controllers\TripInquiryController;
 use App\Http\Controllers\TripJoinRequestController;
@@ -120,6 +121,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('trips/{trip}/close', [TripClosureController::class, 'close'])->name('trips.close');
     Route::post('trips/{trip}/reopen', [TripClosureController::class, 'reopen'])->name('trips.reopen');
+
+    Route::post('trips/{trip}/copy', [TripCopyController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('trips.copy');
+    Route::get('open-trips/{trip}/copy', [TripCopyController::class, 'startFromOpenTrip'])->name('open-trips.copy');
+    Route::get('shared/{token}/copy', [TripCopyController::class, 'startFromShareLink'])
+        ->where('token', '[A-Za-z0-9]{40}')
+        ->name('shared-trips.copy');
+    Route::post('shared/{token}/copy', [TripCopyController::class, 'storeFromShareLink'])
+        ->where('token', '[A-Za-z0-9]{40}')
+        ->middleware('throttle:10,1')
+        ->name('shared-trips.copy.store');
 
     Route::post('trips/{trip}/share-link', [TripShareLinkController::class, 'store'])
         ->middleware('throttle:10,1')

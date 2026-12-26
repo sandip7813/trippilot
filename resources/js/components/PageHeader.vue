@@ -49,7 +49,7 @@ defineProps<{
             </div>
             <div
                 v-if="$slots.actions"
-                class="flex shrink-0 flex-wrap items-center gap-2"
+                class="flex shrink-0 flex-wrap items-center gap-2 sm:max-w-3/5 sm:justify-end"
             >
                 <slot name="actions" />
             </div>

@@ -3,6 +3,7 @@ import { MapPin } from '@lucide/vue';
 import TripCoverRegenerateButton from '@/components/TripCoverRegenerateButton.vue';
 import TripCoverUploadButton from '@/components/TripCoverUploadButton.vue';
 import { Spinner } from '@/components/ui/spinner';
+import { tripActionColors } from '@/lib/tripActionColors';
 import { cn } from '@/lib/utils';
 
 withDefaults(
@@ -64,10 +65,12 @@ withDefaults(
                     :form-binding="syncCoverForm"
                     :has-cover="false"
                     :exhausted="exhausted"
+                    :class="tripActionColors.anotherPhoto"
                 />
                 <TripCoverUploadButton
                     v-if="exhausted"
                     :form-binding="uploadCoverForm"
+                    :class="tripActionColors.uploadPhoto"
                 />
             </div>
         </div>

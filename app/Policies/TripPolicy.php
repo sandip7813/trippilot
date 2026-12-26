@@ -151,6 +151,15 @@ class TripPolicy
     }
 
     /**
+     * Anyone who can see the trip may copy it into their own account, closed
+     * trips included. TripCopyAccess limits what the copy contains.
+     */
+    public function copy(User $user, Trip $trip): bool
+    {
+        return $trip->isViewableBy($user) || $trip->isPublic();
+    }
+
+    /**
      * Any logged-in user, other than the owner, may contact the owner of a
      * public trip.
      */
