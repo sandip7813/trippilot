@@ -6,6 +6,7 @@ import { initializeTheme } from '@/composables/useAppearance';
 import AppLayout from '@/layouts/AppLayout.vue';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
+import { initializeBackgroundReloads } from '@/lib/backgroundReloads';
 import { initializeCancelledDeferredProps } from '@/lib/cancelledDeferredProps';
 import { initializeFlashToast } from '@/lib/flashToast';
 
@@ -67,4 +68,5 @@ createInertiaApp({
 
 initializeTheme();
 initializeFlashToast();
+initializeBackgroundReloads();
 initializeCancelledDeferredProps();
