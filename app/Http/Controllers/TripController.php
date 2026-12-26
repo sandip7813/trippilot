@@ -60,7 +60,12 @@ class TripController extends Controller
             default => $query->active(),
         };
 
-        $phase = TripPhase::tryFrom($request->string('phase')->toString()) ?? TripPhase::Upcoming;
+        $phaseCounts = collect(TripPhase::cases())
+            ->mapWithKeys(fn (TripPhase $case): array => [
+                $case->value => (clone $query)->inPhase($case)->count(),
+            ])
+            ->all();
+        $phase = TripPhase::tryFrom($request->string('phase')->toString()) ?? TripPhase::firstWithTrips($phaseCounts);
 
         // Closed trips are one list, latest closed first, whatever their dates.
         $trips = ($filter === 'closed'
@@ -74,11 +79,7 @@ class TripController extends Controller
             'trips' => $trips,
             'filter' => $filter,
             'phase' => $phase->value,
-            'phaseCounts' => collect(TripPhase::cases())
-                ->mapWithKeys(fn (TripPhase $case): array => [
-                    $case->value => (clone $query)->inPhase($case)->count(),
-                ])
-                ->all(),
+            'phaseCounts' => $phaseCounts,
             'counts' => $this->tripCounts($request->user()->id),
         ]);
     }

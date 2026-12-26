@@ -46,7 +46,12 @@ class RoadTripController extends Controller
             ->road()
             ->active();
 
-        $phase = TripPhase::tryFrom($request->string('phase')->toString()) ?? TripPhase::Upcoming;
+        $phaseCounts = collect(TripPhase::cases())
+            ->mapWithKeys(fn (TripPhase $case): array => [
+                $case->value => (clone $query)->inPhase($case)->count(),
+            ])
+            ->all();
+        $phase = TripPhase::tryFrom($request->string('phase')->toString()) ?? TripPhase::firstWithTrips($phaseCounts);
 
         $trips = (clone $query)
             ->inPhase($phase)
@@ -58,11 +63,7 @@ class RoadTripController extends Controller
         return Inertia::render('RoadTrips/Index', [
             'trips' => $trips,
             'phase' => $phase->value,
-            'phaseCounts' => collect(TripPhase::cases())
-                ->mapWithKeys(fn (TripPhase $case): array => [
-                    $case->value => (clone $query)->inPhase($case)->count(),
-                ])
-                ->all(),
+            'phaseCounts' => $phaseCounts,
         ]);
     }
 

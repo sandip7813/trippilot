@@ -60,6 +60,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { usePackingItems } from '@/composables/usePackingItems';
 import { useTripCoverAutoRefresh } from '@/composables/useTripCoverAutoRefresh';
 import { normalizeBudgetBreakdown } from '@/lib/budget';
 import { tripActionColors } from '@/lib/tripActionColors';
@@ -159,15 +160,19 @@ const isPublishedOpenTrip = computed(
 
 const activeTab = ref('overview');
 
-const unpackedCount = computed(
-    () => props.packing?.filter((item) => !item.is_packed).length ?? 0,
-);
+const packingChecklist = usePackingItems(props.trip.id, () => props.packing);
 
 const detailTabs = computed<TripHubTab[]>(() => [
     { id: 'overview', label: 'Overview' },
     { id: 'itinerary', label: 'Itinerary' },
     ...(props.packing !== null
-        ? [{ id: 'packing', label: 'Packing', count: unpackedCount.value }]
+        ? [
+              {
+                  id: 'packing',
+                  label: 'Packing',
+                  count: packingChecklist.unpackedCount.value,
+              },
+          ]
         : []),
     { id: 'weather', label: 'Weather' },
     ...(isPublishedOpenTrip.value
@@ -1026,8 +1031,7 @@ const { waitingForCover } = useTripCoverAutoRefresh();
 
             <TripHubPackingList
                 v-if="packing !== null"
-                :trip-id="trip.id"
-                :items="packing"
+                :checklist="packingChecklist"
                 :read-only="trip.is_closed"
             />
         </div>

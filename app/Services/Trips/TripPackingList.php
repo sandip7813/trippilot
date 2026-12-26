@@ -39,18 +39,24 @@ class TripPackingList
 
     /**
      * Adds an item, or brings back a suggestion the traveler removed earlier.
+     *
+     * @return array{id: string, label: string, is_packed: bool, is_custom: bool}
      */
-    public function add(Trip $trip, User $user, string $label): void
+    public function add(Trip $trip, User $user, string $label): array
     {
         $id = $this->idFor($label);
 
-        if (array_key_exists($id, $this->suggestions($trip, $user))) {
+        $suggestion = $this->suggestions($trip, $user)[$id] ?? null;
+
+        if ($suggestion !== null) {
             $this->change($trip, $user, ['$pull' => ['hidden_ids' => $id]]);
 
-            return;
+            return ['id' => $id, 'label' => $suggestion, 'is_packed' => false, 'is_custom' => false];
         }
 
         $this->change($trip, $user, ['$addToSet' => ['custom_items' => ['id' => $id, 'label' => $label]]]);
+
+        return ['id' => $id, 'label' => $label, 'is_packed' => false, 'is_custom' => true];
     }
 
     public function setPacked(Trip $trip, User $user, string $itemId, bool $isPacked): void

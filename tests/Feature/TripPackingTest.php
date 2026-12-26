@@ -40,19 +40,21 @@ test('a traveler ticks, unticks, adds and removes items', function () {
     $trip = tripWithPackingList($user);
     $this->actingAs($user);
 
-    $this->patch(route('trips.packing.update', [$trip, packingItemId('Passport')]), ['is_packed' => true])->assertRedirect();
-    $this->patch(route('trips.packing.update', [$trip, packingItemId('Jacket')]), ['is_packed' => true])->assertRedirect();
-    $this->patch(route('trips.packing.update', [$trip, packingItemId('Jacket')]), ['is_packed' => false])->assertRedirect();
-    $this->post(route('trips.packing.store', $trip), ['label' => '  Power   bank '])->assertSessionHasNoErrors();
+    $this->patchJson(route('trips.packing.update', [$trip, packingItemId('Passport')]), ['is_packed' => true])->assertOk();
+    $this->patchJson(route('trips.packing.update', [$trip, packingItemId('Jacket')]), ['is_packed' => true])->assertOk();
+    $this->patchJson(route('trips.packing.update', [$trip, packingItemId('Jacket')]), ['is_packed' => false])->assertOk();
+    $this->postJson(route('trips.packing.store', $trip), ['label' => '  Power   bank '])
+        ->assertCreated()
+        ->assertJsonPath('item.label', 'Power bank');
 
     expect(packingState($trip, $user))->toBe(['Passport' => true, 'Jacket' => false, 'Power bank' => false]);
 
-    $this->delete(route('trips.packing.destroy', [$trip, packingItemId('Passport')]))->assertRedirect();
-    $this->delete(route('trips.packing.destroy', [$trip, packingItemId('Power bank')]))->assertRedirect();
+    $this->deleteJson(route('trips.packing.destroy', [$trip, packingItemId('Passport')]))->assertOk();
+    $this->deleteJson(route('trips.packing.destroy', [$trip, packingItemId('Power bank')]))->assertOk();
 
     expect(packingState($trip, $user))->toBe(['Jacket' => false]);
 
-    $this->post(route('trips.packing.store', $trip), ['label' => 'passport'])->assertSessionHasNoErrors();
+    $this->postJson(route('trips.packing.store', $trip), ['label' => 'passport'])->assertCreated()->assertJsonPath('item.label', 'Passport');
 
     expect(packingState($trip, $user))->toBe(['Passport' => false, 'Jacket' => false])
         ->and(TripPackingChecklist::query()->count())->toBe(1);
@@ -77,8 +79,8 @@ test('each person on a trip has their own checklist', function () {
     $trip->update(['collaborators' => [['user_id' => $viewer->id, 'email' => $viewer->email, 'role' => TripCollaboratorRole::Viewer->value, 'status' => 'accepted']]]);
 
     $this->actingAs($viewer)
-        ->patch(route('trips.packing.update', [$trip, packingItemId('Passport')]), ['is_packed' => true])
-        ->assertRedirect();
+        ->patchJson(route('trips.packing.update', [$trip, packingItemId('Passport')]), ['is_packed' => true])
+        ->assertOk();
 
     expect(packingState($trip, $viewer)['Passport'])->toBeTrue()
         ->and(packingState($trip, $owner)['Passport'])->toBeFalse();
@@ -92,8 +94,8 @@ test('duplicate, empty and too long items are refused', function (string $label)
     $trip = tripWithPackingList($user);
 
     $this->actingAs($user)
-        ->post(route('trips.packing.store', $trip), ['label' => $label])
-        ->assertSessionHasErrors('label');
+        ->postJson(route('trips.packing.store', $trip), ['label' => $label])
+        ->assertJsonValidationErrors('label');
 
     expect(TripPackingChecklist::query()->count())->toBe(0);
 })->with(['JACKET', '   ', str_repeat('a', 121)]);
@@ -103,12 +105,12 @@ test('strangers and closed trips cannot change a checklist', function () {
     $trip = tripWithPackingList($owner);
     $url = route('trips.packing.update', [$trip, packingItemId('Passport')]);
 
-    $this->actingAs(User::factory()->create())->patch($url, ['is_packed' => true])->assertForbidden();
-    $this->actingAs($owner)->patch(route('trips.packing.update', [$trip, 'unknown']), ['is_packed' => true])->assertNotFound();
+    $this->actingAs(User::factory()->create())->patchJson($url, ['is_packed' => true])->assertForbidden();
+    $this->actingAs($owner)->patchJson(route('trips.packing.update', [$trip, 'unknown']), ['is_packed' => true])->assertNotFound();
 
     $trip->update(['closed_at' => now()]);
-    $this->actingAs($owner)->patch($url, ['is_packed' => true])->assertForbidden();
-    $this->actingAs($owner)->post(route('trips.packing.store', $trip), ['label' => 'Hat'])->assertForbidden();
+    $this->actingAs($owner)->patchJson($url, ['is_packed' => true])->assertForbidden();
+    $this->actingAs($owner)->postJson(route('trips.packing.store', $trip), ['label' => 'Hat'])->assertForbidden();
 
     expect(TripPackingChecklist::query()->count())->toBe(0);
 });

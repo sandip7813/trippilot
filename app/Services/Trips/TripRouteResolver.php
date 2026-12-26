@@ -402,9 +402,15 @@ class TripRouteResolver
                 $matchedSegmentIndexes[] = $segment['index'];
             }
 
-            $dateTo = isset($segment['date_to'])
-                ? Carbon::parse((string) $segment['date_to'])
+            $departureDate = isset($segment['date_to'])
+                ? Carbon::parse((string) $segment['date_to'])->addDay()->toDateString()
                 : null;
+            $endDate = $trip->end_date?->toDateString();
+
+            // Nobody leaves a stay after the trip has ended.
+            if ($departureDate !== null && $endDate !== null && $departureDate > $endDate) {
+                $departureDate = $endDate;
+            }
 
             $stops[] = [
                 'kind' => 'stay',
@@ -412,7 +418,7 @@ class TripRouteResolver
                 'label' => $label,
                 'nights' => $segment['nights'] ?? null,
                 'arrival_date' => $segment['date_from'] ?? null,
-                'departure_date' => $dateTo?->copy()->addDay()->toDateString(),
+                'departure_date' => $departureDate,
             ];
         }
 

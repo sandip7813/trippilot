@@ -1,5 +1,5 @@
-import { computed  } from 'vue';
-import type {ComputedRef} from 'vue';
+import { computed } from 'vue';
+import type { ComputedRef } from 'vue';
 import type {
     Trip,
     TripLocation,
@@ -113,13 +113,20 @@ export function useTripRouteStops(
                 arrival_date:
                     existing?.arrival_date ?? segment?.date_from ?? null,
                 departure_date:
-                    existing?.departure_date ??
-                    (segment?.date_to ? addDayIso(segment.date_to) : null),
+                    existing?.departure_date ?? departureFrom(segment?.date_to),
             });
         });
 
         return stops;
     });
+
+    /** The day after the last night, but never after the trip has ended. */
+    function departureFrom(lastNight: string | null | undefined) {
+        const nextDay = lastNight ? addDayIso(lastNight) : null;
+        const tripEnd = options.trip.end_date;
+
+        return nextDay && tripEnd && nextDay > tripEnd ? tripEnd : nextDay;
+    }
 
     const hasMultiStopRoute = computed(
         () =>

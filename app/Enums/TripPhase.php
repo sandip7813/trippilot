@@ -8,6 +8,23 @@ enum TripPhase: string
     case Ongoing = 'ongoing';
     case Past = 'past';
 
+    /**
+     * The tab to open when none was asked for: the first one with trips in
+     * it, or upcoming when there are none at all.
+     *
+     * @param  array<string, int>  $counts  number of trips by phase value
+     */
+    public static function firstWithTrips(array $counts): self
+    {
+        foreach (self::cases() as $phase) {
+            if (($counts[$phase->value] ?? 0) > 0) {
+                return $phase;
+            }
+        }
+
+        return self::Upcoming;
+    }
+
     public function label(): string
     {
         return match ($this) {

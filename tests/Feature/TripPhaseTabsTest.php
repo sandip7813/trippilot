@@ -85,3 +85,23 @@ test('road trips are split by phase', function () {
     $this->get(route('road-trips.index', ['phase' => 'past']))
         ->assertInertia(fn ($page) => $page->where('trips.data.0.title', 'Road past'));
 });
+
+test('lists open on the first tab that has trips', function (string $routeName) {
+    $traveler = User::factory()->create();
+    $this->actingAs($traveler);
+    $addTrip = fn (int $startsIn, int $endsIn) => Trip::factory()->road()->forUser($traveler)->create([
+        'start_date' => now()->addDays($startsIn)->toDateString(),
+        'end_date' => now()->addDays($endsIn)->toDateString(),
+    ]);
+    $assertPhase = fn (string $phase, array $query = []) => $this->get(route($routeName, $query))
+        ->assertInertia(fn ($page) => $page->where('phase', $phase));
+
+    $assertPhase('upcoming');
+    $addTrip(-9, -5);
+    $assertPhase('past');
+    $assertPhase('upcoming', ['phase' => 'upcoming']);
+    $addTrip(-1, 1);
+    $assertPhase('ongoing');
+    $addTrip(5, 9);
+    $assertPhase('upcoming');
+})->with(['trips.index', 'road-trips.index']);

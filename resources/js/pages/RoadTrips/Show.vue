@@ -71,6 +71,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { useBuyCreditsPrompt } from '@/composables/useBuyCreditsPrompt';
 import { useCredits } from '@/composables/useCredits';
+import { usePackingItems } from '@/composables/usePackingItems';
 import { useTripCoverAutoRefresh } from '@/composables/useTripCoverAutoRefresh';
 import { useTripRouteStops } from '@/composables/useTripRouteStops';
 import { tripActionColors } from '@/lib/tripActionColors';
@@ -146,14 +147,18 @@ const focusedAmenityPlaceKey = ref<string | null>(null);
 const copiedAmenityPlaceKey = ref<string | null>(null);
 const activeTab = ref('route');
 
-const unpackedCount = computed(
-    () => props.packing?.filter((item) => !item.is_packed).length ?? 0,
-);
+const packingChecklist = usePackingItems(props.trip.id, () => props.packing);
 
 const detailTabs = computed<TripHubTab[]>(() => [
     { id: 'route', label: 'Route & map' },
     ...(props.packing !== null
-        ? [{ id: 'packing', label: 'Packing', count: unpackedCount.value }]
+        ? [
+              {
+                  id: 'packing',
+                  label: 'Packing',
+                  count: packingChecklist.unpackedCount.value,
+              },
+          ]
         : []),
     { id: 'weather', label: 'Weather' },
     ...(props.hotels !== null ? [{ id: 'hotels', label: 'Hotels' }] : []),
@@ -1666,8 +1671,7 @@ onUnmounted(() => {
 
             <TripHubPackingList
                 v-if="packing !== null"
-                :trip-id="trip.id"
-                :items="packing"
+                :checklist="packingChecklist"
                 :read-only="trip.is_closed"
             />
         </div>

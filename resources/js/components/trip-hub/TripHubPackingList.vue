@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { Form, router } from '@inertiajs/vue3';
 import { Plus, X } from '@lucide/vue';
-import { computed, ref } from 'vue';
-import { toast } from 'vue-sonner';
+import { computed } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -10,63 +8,25 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
-import { destroy, store, update } from '@/routes/trips/packing';
-import type { PackingItem } from '@/types/trip';
+import type { PackingChecklist } from '@/composables/usePackingItems';
 
 const props = defineProps<{
-    tripId: string;
-    items: PackingItem[];
+    checklist: PackingChecklist;
     /** Closed trips show the list without letting it change. */
     readOnly?: boolean;
 }>();
 
-const newLabel = ref('');
+const { newItem, setPacked, remove, add } = props.checklist;
 
+const items = computed(() => props.checklist.items.value ?? []);
 const packedCount = computed(
-    () => props.items.filter((item) => item.is_packed).length,
+    () => items.value.filter((item) => item.is_packed).length,
 );
 const packedPercent = computed(() =>
-    props.items.length === 0
+    items.value.length === 0
         ? 0
-        : Math.round((packedCount.value / props.items.length) * 100),
+        : Math.round((packedCount.value / items.value.length) * 100),
 );
-
-type PageWithPacking = { packing: PackingItem[] };
-
-const visitOptions = {
-    preserveScroll: true,
-    only: ['packing'],
-    onError: () => {
-        toast.error('That change could not be saved. Please try again.');
-    },
-};
-
-function setPacked(item: PackingItem, isPacked: boolean): void {
-    router
-        .optimistic<PageWithPacking>((page) => ({
-            packing: page.packing.map((current) =>
-                current.id === item.id
-                    ? { ...current, is_packed: isPacked }
-                    : current,
-            ),
-        }))
-        .patch(
-            update({ trip: props.tripId, item: item.id }).url,
-            { is_packed: isPacked },
-            visitOptions,
-        );
-}
-
-function removeItem(item: PackingItem): void {
-    router
-        .optimistic<PageWithPacking>((page) => ({
-            packing: page.packing.filter((current) => current.id !== item.id),
-        }))
-        .delete(
-            destroy({ trip: props.tripId, item: item.id }).url,
-            visitOptions,
-        );
-}
 </script>
 
 <template>
@@ -101,30 +61,24 @@ function removeItem(item: PackingItem): void {
                 }}
             </p>
 
-            <Form
-                v-if="!readOnly"
-                v-bind="store.form(tripId)"
-                v-slot="{ errors, processing }"
-                :options="{ preserveScroll: true, only: ['packing'] }"
-                @success="newLabel = ''"
-            >
+            <form v-if="!readOnly" @submit.prevent="add">
                 <div class="flex gap-2">
                     <Input
-                        v-model="newLabel"
+                        v-model="newItem.label"
                         name="label"
                         maxlength="120"
                         placeholder="Add an item, e.g. Power bank"
                         aria-label="Item to pack"
                         autocomplete="off"
                     />
-                    <Button type="submit" :disabled="processing">
-                        <Spinner v-if="processing" />
+                    <Button type="submit" :disabled="newItem.processing">
+                        <Spinner v-if="newItem.processing" />
                         <Plus v-else class="size-4" />
                         Add
                     </Button>
                 </div>
-                <InputError :message="errors.label" class="mt-2" />
-            </Form>
+                <InputError :message="newItem.errors.label" class="mt-2" />
+            </form>
 
             <ul v-if="items.length > 0" class="grid gap-x-6 sm:grid-cols-2">
                 <li
@@ -159,7 +113,7 @@ function removeItem(item: PackingItem): void {
                         size="icon"
                         class="size-8 text-muted-foreground hover:text-destructive"
                         :aria-label="`Remove ${item.label}`"
-                        @click="removeItem(item)"
+                        @click="remove(item)"
                     >
                         <X class="size-4" />
                     </Button>

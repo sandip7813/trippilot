@@ -200,3 +200,14 @@ test('simple trip still resolves outbound and return legs', function () {
         ->and($resolver->travelLegs($trip)[0]['direction'])->toBe('outbound')
         ->and($resolver->travelLegs($trip)[1]['direction'])->toBe('return');
 });
+
+test('a stay never ends after the trip does', function (array $attributes) {
+    $trip = makeTrip(['start_date' => '2027-01-12', 'end_date' => '2027-01-16', ...$attributes]);
+
+    $departures = collect(app(TripRouteResolver::class)->routeOverviewStops($trip))->pluck('departure_date')->filter();
+
+    expect($departures->max())->toBe('2027-01-16');
+})->with([
+    'one destination' => [['route_mode' => 'simple', 'waypoints' => []]],
+    'more nights than the trip has' => [[]],
+]);

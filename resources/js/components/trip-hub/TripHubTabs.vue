@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue';
+import { router } from '@inertiajs/vue3';
+import { computed, onMounted, onUnmounted, watch } from 'vue';
 import { tripHubTabMeta } from '@/components/trip-hub/tripHubTabMeta';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -32,6 +33,22 @@ watch(
     { immediate: true },
 );
 
+/** False until a tab is chosen, so opening a trip keeps its plain URL. */
+let isInUrl = false;
+let stopListening: (() => void) | null = null;
+
+function writeHash(id: string): void {
+    if (window.location.hash === `#${id}`) {
+        return;
+    }
+
+    try {
+        window.history.replaceState(window.history.state, '', `#${id}`);
+    } catch {
+        // The hash is only a convenience.
+    }
+}
+
 /**
  * Keeps the open tab in the URL hash so a refresh or shared link lands on the
  * same tab, without touching the history state Inertia relies on.
@@ -41,15 +58,24 @@ onMounted(() => {
 
     if (props.tabs.some((tab) => tab.id === fromHash)) {
         active.value = fromHash;
+        isInUrl = true;
     }
+
+    const path = window.location.pathname;
+
+    // Every save or reload makes Inertia rewrite the URL without the hash.
+    stopListening = router.on('success', () => {
+        if (isInUrl && window.location.pathname === path) {
+            writeHash(active.value);
+        }
+    });
 });
 
+onUnmounted(() => stopListening?.());
+
 watch(active, (id) => {
-    try {
-        window.history.replaceState(window.history.state, '', `#${id}`);
-    } catch {
-        // The hash is only a convenience.
-    }
+    isInUrl = true;
+    writeHash(id);
 });
 </script>
 
